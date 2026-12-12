@@ -223,7 +223,7 @@ test('setup.md: global sem CLAUDE_CONFIG_DIR, caminhos entre aspas, cópia do .c
   assert.doesNotMatch(instructions, /env -u CLAUDE_CONFIG_DIR claude/)
   // Remove-Item Env: fica para o resto da sessão PowerShell: corre num pwsh à parte.
   assert.match(instructions, /pwsh -NoProfile -Command { Remove-Item Env:CLAUDE_CONFIG_DIR/)
-  assert.doesNotMatch(instructions, /^s*Remove-Item Env:CLAUDE_CONFIG_DIR/m)
+  assert.doesNotMatch(instructions, /^\s*Remove-Item Env:CLAUDE_CONFIG_DIR/m)
   assert.doesNotMatch(manifest.profiles.global.runAs, /env -u CLAUDE_CONFIG_DIR antes/)
   assert.match(instructions, /CLAUDE_CONFIG_DIR="<pasta do perfil>"/)
   assert.doesNotMatch(instructions, /CLAUDE_CONFIG_DIR=<pasta/)
