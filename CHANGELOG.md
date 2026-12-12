@@ -1,5 +1,16 @@
 # Changelog
 
+## 2.10.0 — 2026-12-12
+- **Guia de trabalho (Orca e bots), para toda a equipa.** Secção nova no `index.html`, logo depois de
+  «Por onde começar» e antes da secção A, e a mesma explicação, curta, no fim do `setup.md` (e por
+  isso do `setup.txt`), marcada como só para ler. Porquê (os três números medidos: Opus 97% do
+  gasto; conversas acima de 200k são 21% e levam 85%; retomar depois de 1 h ≈ 16%), como se
+  trabalha (bot do projecto, um separador por assunto, separador novo ao fim do assunto ou depois de
+  1 h, «Está tudo registado?», VS Code em Sonnet para edições rápidas), cuidados e o que não muda.
+  Os passos que o Claude executa ficam iguais.
+- `src/guia.test.js`: o guia existe nos dois sítios com as mesmas regras, só com esses quatro
+  números, e o build continua a publicar o `setup.txt` igual ao `setup.md`.
+
 ## 2.9.1 — 2026-12-12
 - Correcção: `orca.botsDir.windows` era `%USERPROFILE%.orca` + backspace + `ots`; passa a
   `%USERPROFILE%\.orca\bots`.
