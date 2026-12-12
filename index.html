@@ -466,6 +466,7 @@ as sessões.</pre>
         <table>
           <tr><th>Prática</th><th>Para quê</th></tr>
           <tr><td><strong>Notas de tarefa em curso</strong></td><td>Antes de limpar, um ficheiro curto com o estado: onde estou, o que já verifiquei, o que falta. Não é documentação do projeto — é memória de tarefa.</td></tr>
+          <tr><td><strong>Não retomar depois de 1 h parada</strong></td><td>A cache dura 1 h: voltar a uma sessão parada reescreve o contexto todo (~16% do gasto em 2026-12). O instalador de perfis põe um hook que bloqueia o primeiro prompt uma vez e propõe sessão nova com nota de passagem; reenviar passa. Só em terminal e VS Code — turnos do Orca e <code class="inl">claude -p</code> nunca param. Também baixa a auto-compactação para 25%.</td></tr>
           <tr><td><code class="inl">claude -p "…"</code></td><td>Tarefas isoladas e scripts: corre e sai, contexto novo garantido.</td></tr>
           <tr><td><a href="#hook-sessao">Hook de sessão</a></td><td>Repõe o estado automaticamente no arranque, para que limpar não custe nada. É configuração <strong>por projeto</strong> — ver secção B.</td></tr>
         </table>

@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { dirname, join } from 'node:path'
 
-import { applyManagedBlock, staleAgentFiles, applyMainEffort } from '../public/install/apply.mjs'
+import { applyManagedBlock, staleAgentFiles, applyMainEffort, applySessionSettings, importsGlobalClaudemd } from '../public/install/apply.mjs'
 import { managedHeadings, resolveProfile, renderClaudemdBlock } from '../public/install/render.mjs'
 
 const here = dirname(fileURLToPath(import.meta.url))
@@ -148,4 +148,26 @@ test('todos os perfis publicados declaram um effort válido para o modelo princi
 test('ficheiro vazio não rebenta', function () {
   const result = applyManagedBlock('', STANDARD_BLOCK, HEADINGS)
   assert.ok(result.content.includes('## Orquestração de modelos'))
+})
+
+test('sessão: env da base e hook de retoma entram no settings sem duplicar nem apagar o resto', function () {
+  const settings = {
+    env: { MCP_TIMEOUT: '60000', CLAUDE_AUTOCOMPACT_PCT_OVERRIDE: '50' },
+    hooks: { UserPromptSubmit: [{ hooks: [{ type: 'command', command: 'outro' }] }], Stop: [{ hooks: [] }] },
+  }
+  const once = applySessionSettings(settings, base.env, 'node "/x/hooks/resume-guard.mjs"')
+  assert.equal(once.env.CLAUDE_AUTOCOMPACT_PCT_OVERRIDE, '25')
+  assert.equal(once.env.MCP_TIMEOUT, '60000')
+  assert.equal(once.hooks.UserPromptSubmit.length, 2)
+  assert.ok(once.hooks.Stop)
+  const twice = applySessionSettings(once, base.env, 'node "/x/hooks/resume-guard.mjs"')
+  assert.equal(twice.hooks.UserPromptSubmit.length, 2, 'idempotente')
+  assert.equal(settings.env.CLAUDE_AUTOCOMPACT_PCT_OVERRIDE, '50', 'não muta o original')
+  assert.equal(applySessionSettings({}, {}, null).hooks, undefined, 'sem hook disponível não regista nada')
+})
+
+test('CLAUDE.md que só importa o global (perfil do Orca) não recebe o bloco', function () {
+  assert.equal(importsGlobalClaudemd('@~/.claude/CLAUDE.md\n', false), true)
+  assert.equal(importsGlobalClaudemd('@~/.claude/CLAUDE.md\n', true), false)
+  assert.equal(importsGlobalClaudemd('# Instruções\n@~/.claude/CLAUDE.md\n', false), false)
 })

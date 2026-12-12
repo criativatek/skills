@@ -51,6 +51,7 @@ export function resolveProfile (base, profile) {
     goal: profile.goal,
     mainModel: profile.mainModel,
     mainEffort: profile.mainEffort,
+    env: base.env || {},
     claudemdGuidance: profile.claudemdGuidance,
     agents,
     claudemd: base.claudemd,

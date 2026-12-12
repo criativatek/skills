@@ -29,6 +29,9 @@ const resolvedPath = join(claudeDirectory, 'profile-resolved.json')
 const previousResolvedPath = join(claudeDirectory, 'profile-resolved.prev.json')
 const claudemdPath = join(claudeDirectory, 'CLAUDE.md')
 const settingsPath = join(claudeDirectory, 'settings.json')
+const resumeGuardPath = join(claudeDirectory, 'hooks', 'resume-guard.mjs')
+// Barras normais: o comando corre em bash (macOS, Linux, Git Bash) e em cmd.
+const resumeGuardCommand = `node "${resumeGuardPath.replace(/\\/g, '/')}"`
 
 const EFFORT_LEVELS = ['low', 'medium', 'high', 'xhigh']
 
@@ -149,6 +152,36 @@ export function applyMainEffort (settings, mainEffort) {
   return Object.assign({}, settings, { modelSettings })
 }
 
+/**
+ * Variáveis de ambiente da base (ex.: CLAUDE_AUTOCOMPACT_PCT_OVERRIDE) e o hook de retoma
+ * em UserPromptSubmit. Idempotente: não duplica o hook. Devolve um objecto novo.
+ */
+export function applySessionSettings (settings, env, hookCommand) {
+  const result = Object.assign({}, settings, { env: Object.assign({}, settings.env, env) })
+  if (!hookCommand) return result
+
+  const entries = ((settings.hooks && settings.hooks.UserPromptSubmit) || []).slice()
+  const present = entries.some(function (entry) {
+    return (entry.hooks || []).some(function (hook) { return String(hook.command || '').includes('resume-guard.mjs') })
+  })
+  if (!present) entries.push({ hooks: [{ type: 'command', command: hookCommand, timeout: 5 }] })
+  result.hooks = Object.assign({}, settings.hooks, { UserPromptSubmit: entries })
+  return result
+}
+
+/**
+ * O perfil do Orca tem um CLAUDE.md que só importa o global. Escrever lá o bloco
+ * duplicava-o em todas as sessões do Orca — o global já o leva.
+ */
+export function importsGlobalClaudemd (content, isGlobalDirectory) {
+  return !isGlobalDirectory && /^\s*@~\/\.claude\/CLAUDE\.md\s*$/.test(content)
+}
+
+function claudemdOnlyImportsGlobal () {
+  const content = existsSync(claudemdPath) ? readFileSync(claudemdPath, 'utf8') : ''
+  return importsGlobalClaudemd(content, resolve(claudeDirectory) === resolve(homedir(), '.claude'))
+}
+
 // ---------------------------------------------------------------- rede / origem
 
 async function fetchJson (baseUrl, path) {
@@ -221,10 +254,12 @@ function describePlan (plan, currentState) {
   for (const write of plan.writes) lines.push(`  ${write.path}`)
   const stale = staleAgentFiles(currentState && currentState.files, plan.writes.map(function (write) { return write.path }), agentsDirectory)
   for (const path of stale) lines.push(`  ${path}  (removido — já não faz parte do perfil)`)
-  lines.push(`  bloco ${BLOCK_START} de ${claudemdPath}`)
-  if (plan.resolved.mainEffort) {
-    lines.push(`  ${settingsPath}  (só modelSettings.${plan.resolved.mainEffort.model}.effortLevel = ${plan.resolved.mainEffort.level}, com cópia de segurança)`)
-  }
+  if (claudemdOnlyImportsGlobal()) lines.push(`  (${claudemdPath} não muda: só importa o global)`)
+  else lines.push(`  bloco ${BLOCK_START} de ${claudemdPath}`)
+  const effortNote = plan.resolved.mainEffort ? `modelSettings.${plan.resolved.mainEffort.model}.effortLevel = ${plan.resolved.mainEffort.level}, ` : ''
+  const envNote = Object.entries(plan.resolved.env || {}).map(function ([name, value]) { return `env.${name} = ${value}, ` }).join('')
+  lines.push(`  ${settingsPath}  (só ${effortNote}${envNote}hook de retoma em UserPromptSubmit; com cópia de segurança)`)
+  lines.push(`  ${resumeGuardPath}`)
   lines.push(`  ${statePath}`)
   lines.push(`  ${resolvedPath}`)
   if (existsSync(claudemdPath)) lines.push(`  (cópia de segurança do CLAUDE.md actual)`)
@@ -299,17 +334,25 @@ function install (plan, currentState, now) {
   ).filter(function (path) { return existsSync(path) })
   for (const path of removedAgents) rmSync(path)
 
+  // O hook viaja ao lado deste ficheiro (o profile.sh descarrega-o); sem ele, não se regista.
+  const resumeGuardSource = join(dirname(fileURLToPath(import.meta.url)), 'resume-guard.mjs')
+  const hasResumeGuard = existsSync(resumeGuardSource)
+  if (hasResumeGuard) writeTextFile(resumeGuardPath, readFileSync(resumeGuardSource, 'utf8'))
+
   let settingsBackupPath = null
-  if (plan.resolved.mainEffort) {
-    const existingSettings = readJsonFileIfExists(settingsPath) || {}
-    if (existsSync(settingsPath)) {
-      settingsBackupPath = join(claudeDirectory, `settings.json.bak-${stamp}`)
-      copyFileSync(settingsPath, settingsBackupPath)
-    }
-    writeTextFile(settingsPath, JSON.stringify(applyMainEffort(existingSettings, plan.resolved.mainEffort), null, 2) + '\n')
+  let settings = readJsonFileIfExists(settingsPath) || {}
+  if (existsSync(settingsPath)) {
+    settingsBackupPath = join(claudeDirectory, `settings.json.bak-${stamp}`)
+    copyFileSync(settingsPath, settingsBackupPath)
   }
+  if (plan.resolved.mainEffort) settings = applyMainEffort(settings, plan.resolved.mainEffort)
+  settings = applySessionSettings(settings, plan.resolved.env || {}, hasResumeGuard ? resumeGuardCommand : null)
+  writeTextFile(settingsPath, JSON.stringify(settings, null, 2) + '\n')
 
   const existingClaudemd = existsSync(claudemdPath) ? readFileSync(claudemdPath, 'utf8') : ''
+  if (claudemdOnlyImportsGlobal()) {
+    return { backupDirectory, claudemdBackupPath: null, claudemdMode: 'não mexido (só importa o global)', removedAgents, settingsBackupPath }
+  }
 
   // O CLAUDE.md é escrito à mão e não vive em nenhum repositório. A migração da secção
   // sem marcadores é a operação mais destrutiva deste instalador: guardar antes.

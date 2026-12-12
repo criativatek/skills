@@ -1,5 +1,18 @@
 # Changelog
 
+## 2.7.0 — 2026-12-12
+- **Hook de retoma (`install/resume-guard.mjs`, Node puro, macOS e Windows).** Em UserPromptSubmit, se a
+  última resposta do modelo tem mais de 1 h, bloqueia o primeiro prompt uma vez e propõe sessão nova com
+  nota de passagem; reenviar passa. Só em terminal e VS Code (`CLAUDE_CODE_ENTRYPOINT` `cli` ou
+  `claude-vscode`, sem variáveis `ORCA_*`): workers, bots do Orca e `claude -p` nunca param. Qualquer erro
+  deixa passar. Em 2026-12, retomar depois da cache expirar foi ~16% do gasto.
+- **Auto-compactação aos 25%** (`env.CLAUDE_AUTOCOMPACT_PCT_OVERRIDE`, era 50) passa a vir da base.
+- **Effort `medium` por defeito** no modelo principal do Standard e do Quality (era `high`); `/effort high`
+  quando a tarefa o pede. Perfis e base passam a 1.2.0.
+- **O instalador corre em todos os perfis do PC:** `~/.claude` e cada perfil do Orca
+  (`%APPDATA%`, `~/Library/Application Support` ou `~/.config` + `/orca/claude-profiles/*/home`), cujo
+  `settings.json` é cópia. Não escreve o bloco num `CLAUDE.md` que só importa o global — duplicava-o.
+
 ## 2.6.1 — 2026-11-22
 - `baseline-2026-11.md`: o script do modelo por subagente lia o primeiro `"model"` do transcript, que pode ser o
   do pai citado numa entrada que não é chamada — passa a ler só linhas facturadas. Acrescenta a primeira
