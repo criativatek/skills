@@ -11,8 +11,8 @@
 - Opcional, no vhost (CloudPanel → Sites → skills.criativatek.com → Vhost), antes dos outros `location`
   com regex — `types {}` dentro do `location`, nunca no `server`, para não apagar o resto:
   ```nginx
-  location ~* .md$  { types {} default_type "text/markdown; charset=utf-8"; }
-  location ~* .mjs$ { types {} default_type "text/javascript; charset=utf-8"; }
+  location ~* \.md$  { types {} default_type "text/markdown; charset=utf-8"; }
+  location ~* \.mjs$ { types {} default_type "text/javascript; charset=utf-8"; }
   ```
 
 ## 2.8.2 — 2026-12-12
