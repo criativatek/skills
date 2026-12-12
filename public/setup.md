@@ -7,6 +7,10 @@ https://skills.criativatek.com/setup.json — esse é a fonte; esta página só 
 Objectivo: gastar menos tokens com mais qualidade. Instala-se o mínimo útil, só o que falta.
 Correr isto duas vezes seguidas não muda nada à segunda.
 
+> **Onde se trabalha.** O VS Code continua para edições rápidas, com Sonnet por defeito. O trabalho
+> com várias tarefas passa pelo bot do projecto no Orca: o bot coordena, arranca um worker novo por
+> tarefa e escolhe o modelo de cada um (secção 5).
+
 ## Regras que não se negociam
 
 - **Só leitura até a pessoa dizer que sim.** Mostra o plano e espera pela confirmação.
@@ -29,8 +33,8 @@ tmp="$(mktemp -d)" && curl -fsSL https://skills.criativatek.com/install/check.mj
 
 O `check.mjs` encontra os perfis (`~/.claude` e cada perfil do Orca — ver `profiles` no manifesto) e
 diz, por perfil: **Falta**, **Precisa do sim da pessoa**, **Opcional, não instalado** e **MCP user
-fora do manifesto (ficam)**. `--json` dá o mesmo em JSON. Se disser «Nada a fazer.» em todos os
-perfis, pára aqui e diz isso.
+fora do manifesto (ficam)**; no fim, **Bots do Orca** (secção 5). `--json` dá o mesmo em JSON. Se
+disser «Nada a fazer.» em todos os perfis e nos bots, pára aqui e diz isso.
 
 Falta `node`? Instala-o primeiro (ver a entrada `node`) e volta a correr.
 
@@ -85,7 +89,38 @@ num perfil do Orca é `<perfil>/.claude.json`. Não apagues cópias antigas.
   (em node, `JSON.parse`/`JSON.stringify`). Nunca apagues nem mudes as que lá estão.
 - Um passo que falhe não pára os outros: anota e segue.
 
-## 5. Confirmar e resumir
+## 5. Orca: um bot por projecto de desenvolvimento
+
+Só se o Orca estiver instalado. A lista está em `orca.projects` do manifesto (projecto, repo GitHub,
+bot esperado, propósito); o `check.mjs` já diz, na secção «Bots do Orca», que bots faltam e quais
+não têm «Como coordeno» no SOUL.md. Confirma com `orca bot list` e `orca repo list`.
+
+- **Bot em falta:** vê primeiro em `orca repo list` se o projecto está adicionado neste Orca (pelo
+  nome ou pelo remote `git@github.com:<repo>`; os caminhos mudam de PC para PC — usa o que lá está,
+  nunca adivinhes). Se não estiver, diz à pessoa que adicione o projecto no Orca e não proponhas o
+  bot. Se estiver, propõe o bot com o cartão — a pessoa carrega em «Create bot»; o Claude nunca cria o bot sozinho:
+  ```bash
+  orca bot create --offer --name "<bot>" --purpose "<purpose>"
+  ```
+  O `--offer` foi pensado para o chat de um bot; numa sessão normal do Claude Code pode falhar ou
+  não mostrar o cartão. Nesse caso dá à pessoa, para cada bot em falta, o nome e o propósito do
+  manifesto e diz-lhe para o criar à mão no Orca (criar bot, colar o nome e o propósito, e
+  associar o projecto). Nunca insistas nem tentes outra forma de o criar.
+- Projectos com `bot: null` (ex.: SIMULARE, o site de promoção) não levam bot: lê a `note`.
+- **Sem «Como coordeno»:** o bloco é `orca.coordinator.block`. Entra no `SOUL.md` do bot
+  (`~/.orca/bots/<pasta>/SOUL.md`; no Windows `%USERPROFILE%\.orca\bots\…`), antes de `## Never`, ou
+  no fim se não houver. O resto do SOUL.md e a secção «Never» ficam iguais; se a secção já lá
+  estiver, mesmo escrita à maneira do bot (outra caixa, «:» no fim), não se toca. O `soul.mjs`
+  guarda sempre uma cópia do estado actual (`SOUL.md.bak-setup-<data>`, com número se já houver
+  uma desse dia) e mantém os fins de linha do ficheiro. Corre primeiro com `--dry-run` e mostra o
+  resultado; a corrida a sério só depois do «sim» explícito da pessoa. Aspas sem `~` (dentro de
+  aspas o `~` não se expande): usa `$HOME`.
+  ```bash
+  tmp="$(mktemp -d)" && curl -fsSL https://skills.criativatek.com/install/soul.mjs -o "$tmp/soul.mjs" && node "$tmp/soul.mjs" --bot "$HOME/.orca/bots/<pasta>" --dry-run
+  ```
+- O modelo dos próprios bots não se muda aqui.
+
+## 6. Confirmar e resumir
 
 Volta a correr o `check.mjs`. O resumo final tem: o que mudou, por perfil; o que falhou e porquê;
 o que ficou à espera de decisão; o que a pessoa tem de fazer à mão (tokens, `codex login`,
