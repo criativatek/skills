@@ -230,3 +230,14 @@ test('setup.md: global sem CLAUDE_CONFIG_DIR, caminhos entre aspas, cópia do .c
   assert.match(instructions, /<perfil>\/\.claude\.json/)
   assert.match(manifest.profiles.orca.runAs, /CLAUDE_CONFIG_DIR="<perfil>"/)
 })
+
+test('pedido único aponta para setup.txt (text/plain no nginx por defeito) e o build publica a cópia', async function () {
+  const indexHtml = readFileSync(fileURLToPath(new URL('../index.html', import.meta.url)), 'utf8')
+  const instructions = readFileSync(fileURLToPath(new URL('../public/setup.md', import.meta.url)), 'utf8')
+  assert.match(indexHtml, /Lê https:\/\/skills\.criativatek\.com\/setup\.txt e ajusta/)
+  assert.doesNotMatch(indexHtml, /\/setup\.md/)
+  assert.doesNotMatch(instructions, /criativatek\.com\/setup\.md/)
+  assert.equal(manifest.instructions, 'https://skills.criativatek.com/setup.txt')
+  const { default: config } = await import('../vite.config.js')
+  assert.ok(config.plugins?.some(plugin => plugin.name === 'setup-txt'), 'vite.config.js sem o plugin setup-txt')
+})

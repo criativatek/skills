@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "version": "1.0.0",
-  "instructions": "https://skills.criativatek.com/setup.md",
+  "instructions": "https://skills.criativatek.com/setup.txt",
   "check": "https://skills.criativatek.com/install/check.mjs",
   "profiles": {
     "about": "Um PC pode ter vários perfis do Claude Code. O global e cada perfil do Orca têm settings.json e .claude.json próprios (cópias): é aí que um perfil fica para trás. skills, agents, hooks, plugins e commands do perfil do Orca são links para o global.",

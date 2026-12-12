@@ -1,6 +1,6 @@
 # Ajustar este computador ao setup da CriativaTek
 
-Instruções para o Claude Code. A pessoa pediu algo como «Lê https://skills.criativatek.com/setup.md e
+Instruções para o Claude Code. A pessoa pediu algo como «Lê https://skills.criativatek.com/setup.txt e
 ajusta este computador». O que o computador deve ter está em
 https://skills.criativatek.com/setup.json — esse é a fonte; esta página só diz como aplicar.
 
