@@ -61,20 +61,25 @@ num perfil do Orca é `<perfil>/.claude.json`. Não apagues cópias antigas.
   qual. Dentro do Orca a variável `CLAUDE_CONFIG_DIR` já está definida e aponta para o perfil do
   Orca: sem a tirar, o comando «do global» escreve no Orca, o global fica em falta e a segunda corrida
   repete-o. Caminhos sempre entre aspas (têm espaços: `Application Support`, nomes de utilizador).
+  `env -u` só vale para o comando a seguir: uma linha com `&&`, `;` ou `cd` (gstack, marketplace +
+  plugin) vai inteira num `sh -c`. No PowerShell, `Remove-Item Env:` ficava para o resto da sessão:
+  corre o bloco num `pwsh` à parte.
   ```bash
   # global (Bash, macOS ou Git Bash)
-  env -u CLAUDE_CONFIG_DIR claude plugin install ponytail@ponytail
+  env -u CLAUDE_CONFIG_DIR sh -c '<linha install.macos inteira>'
+  # ex.: env -u CLAUDE_CONFIG_DIR sh -c 'claude plugin marketplace add DietrichGebert/ponytail && claude plugin install ponytail@ponytail'
   # perfil do Orca
   CLAUDE_CONFIG_DIR="<pasta do perfil>" claude plugin install ponytail@ponytail
   ```
   ```powershell
   # global (PowerShell)
-  Remove-Item Env:CLAUDE_CONFIG_DIR -ErrorAction SilentlyContinue; claude plugin install ponytail@ponytail
+  pwsh -NoProfile -Command { Remove-Item Env:CLAUDE_CONFIG_DIR -ErrorAction SilentlyContinue; claude plugin marketplace add DietrichGebert/ponytail; claude plugin install ponytail@ponytail }
   # perfil do Orca
-  $env:CLAUDE_CONFIG_DIR = "<pasta do perfil>"; claude plugin install ponytail@ponytail
+  pwsh -NoProfile -Command { $env:CLAUDE_CONFIG_DIR = "<pasta do perfil>"; claude plugin install ponytail@ponytail }
   ```
 - **Skills** (`scope: "machine"`): só no global — o Orca vê-as por link. Corre só a linha `install`
-  das skills em falta, também com `env -u CLAUDE_CONFIG_DIR` à frente. Um `npx skills` que imprime `PromptScript does not support global skill
+  das skills em falta, cada uma como `env -u CLAUDE_CONFIG_DIR sh -c '<linha>'`. O gstack igual: o
+  `./setup` corre depois de `&&` e, sem o `sh -c`, instalava no perfil do Orca. Um `npx skills` que imprime `PromptScript does not support global skill
   installation` instalou na mesma: confirma com a comparação.
 - **`skill-overrides`:** junta as entradas em falta ao `skillOverrides` de cada `settings.json`
   (em node, `JSON.parse`/`JSON.stringify`). Nunca apagues nem mudes as que lá estão.

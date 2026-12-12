@@ -9,14 +9,14 @@
       "macos": "~/.claude",
       "windows": "%USERPROFILE%\\.claude",
       "mcpFile": "~/.claude.json",
-      "runAs": "env -u CLAUDE_CONFIG_DIR antes do comando (bash) ou Remove-Item Env:CLAUDE_CONFIG_DIR (PowerShell): dentro do Orca a variável aponta para o perfil do Orca"
+      "runAs": "a linha inteira sem a variável: env -u CLAUDE_CONFIG_DIR sh -c '<linha>' (bash) ou pwsh -NoProfile -Command { Remove-Item Env:CLAUDE_CONFIG_DIR; <linha> } (PowerShell). Dentro do Orca a variável aponta para o perfil do Orca, e env -u só vale para o primeiro comando de uma linha encadeada"
     },
     "orca": {
       "macos": "~/Library/Application Support/orca/claude-profiles/*/home",
       "windows": "%APPDATA%\\orca\\claude-profiles\\*\\home",
       "linux": "~/.config/orca/claude-profiles/*/home",
       "mcpFile": "<perfil>/.claude.json",
-      "runAs": "CLAUDE_CONFIG_DIR=\"<perfil>\" antes do comando (claude plugin, claude mcp), com aspas; no global, env -u CLAUDE_CONFIG_DIR (bash) ou Remove-Item Env:CLAUDE_CONFIG_DIR (PowerShell)"
+      "runAs": "CLAUDE_CONFIG_DIR=\"<perfil>\" antes do comando (claude plugin, claude mcp), com aspas; uma linha encadeada vai num sh -c ou pwsh -Command"
     }
   },
   "levels": {

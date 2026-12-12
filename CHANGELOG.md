@@ -1,5 +1,12 @@
 # Changelog
 
+## 2.8.2 — 2026-12-12
+- `setup.md`: no global, a linha de instalação inteira corre sem `CLAUDE_CONFIG_DIR`
+  (`env -u CLAUDE_CONFIG_DIR sh -c '…'`). Antes, o `env -u` só valia para o primeiro comando: o
+  `./setup` do gstack e o `claude plugin install` depois do `marketplace add` iam para o perfil do Orca.
+- No PowerShell o bloco corre num `pwsh -NoProfile -Command { … }` à parte; o `Remove-Item Env:`
+  deixava a sessão sem a variável até ao fim.
+
 ## 2.8.1 — 2026-12-12
 - **Correcção: `check.mjs`, `apply.mjs` e `resume-guard.mjs` saíam com 0 sem fazer nada quando
   chamados por um caminho com link** — no macOS o `mktemp -d` dá `/var/folders`, link para

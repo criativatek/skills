@@ -218,8 +218,13 @@ test('comparação: hooks com forma inesperada não rebentam', function () {
 test('setup.md: global sem CLAUDE_CONFIG_DIR, caminhos entre aspas, cópia do .claude.json de cada perfil', function () {
   const instructions = readFileSync(fileURLToPath(new URL('../public/setup.md', import.meta.url)), 'utf8')
   // Dentro do Orca a variável está definida: sem a tirar, o comando "global" escreve no perfil do Orca.
-  assert.match(instructions, /env -u CLAUDE_CONFIG_DIR claude/)
-  assert.match(instructions, /Remove-Item Env:CLAUDE_CONFIG_DIR/)
+  // env -u numa linha encadeada só vale para o primeiro comando: a linha inteira vai num sh -c.
+  assert.match(instructions, /env -u CLAUDE_CONFIG_DIR sh -c '/)
+  assert.doesNotMatch(instructions, /env -u CLAUDE_CONFIG_DIR claude/)
+  // Remove-Item Env: fica para o resto da sessão PowerShell: corre num pwsh à parte.
+  assert.match(instructions, /pwsh -NoProfile -Command { Remove-Item Env:CLAUDE_CONFIG_DIR/)
+  assert.doesNotMatch(instructions, /^s*Remove-Item Env:CLAUDE_CONFIG_DIR/m)
+  assert.doesNotMatch(manifest.profiles.global.runAs, /env -u CLAUDE_CONFIG_DIR antes/)
   assert.match(instructions, /CLAUDE_CONFIG_DIR="<pasta do perfil>"/)
   assert.doesNotMatch(instructions, /CLAUDE_CONFIG_DIR=<pasta/)
   assert.match(instructions, /<perfil>\/\.claude\.json/)
