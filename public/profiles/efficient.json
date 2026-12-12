@@ -2,7 +2,7 @@
   "schema": 1,
   "id": "efficient",
   "name": "Efficient",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "extends": "base",
   "summary": "Sonnet coordena e o Kimi absorve o volume. Opus e Fable ficam para o que não se resolve de outra maneira.",
   "goal": "poupar utilização do Claude",

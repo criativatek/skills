@@ -29,6 +29,9 @@ const resolvedPath = join(claudeDirectory, 'profile-resolved.json')
 const previousResolvedPath = join(claudeDirectory, 'profile-resolved.prev.json')
 const claudemdPath = join(claudeDirectory, 'CLAUDE.md')
 const settingsPath = join(claudeDirectory, 'settings.json')
+const resumeGuardPath = join(claudeDirectory, 'hooks', 'resume-guard.mjs')
+// Barras normais: o comando corre em bash (macOS, Linux, Git Bash) e em cmd.
+const resumeGuardCommand = `node "${resumeGuardPath.replace(/\\/g, '/')}"`
 
 const EFFORT_LEVELS = ['low', 'medium', 'high', 'xhigh']
 
@@ -36,7 +39,8 @@ const EFFORT_LEVELS = ['low', 'medium', 'high', 'xhigh']
 
 function readJsonFileIfExists (path) {
   if (!existsSync(path)) return null
-  return JSON.parse(readFileSync(path, 'utf8'))
+  // Um BOM (Notepad, PowerShell 5) rebenta o JSON.parse.
+  return JSON.parse(readFileSync(path, 'utf8').replace(/^\uFEFF/, ''))
 }
 
 // UTF-8 sem BOM e LF. Um BOM antes do `---` invalida o frontmatter em silêncio,
@@ -149,6 +153,114 @@ export function applyMainEffort (settings, mainEffort) {
   return Object.assign({}, settings, { modelSettings })
 }
 
+// Valores que o instalador pôs em versões anteriores e pode substituir. Qualquer outro
+// valor foi escolha de quem usa a máquina e fica.
+const REPLACEABLE_ENV_VALUES = { CLAUDE_AUTOCOMPACT_PCT_OVERRIDE: ['50'] }
+
+function isResumeGuardHook (hook) {
+  return String((hook && hook.command) || '').includes('resume-guard.mjs')
+}
+
+/**
+ * Variáveis de ambiente da base e o hook de retoma em UserPromptSubmit.
+ * Devolve { settings, changes }: `changes.env[nome]` = { previous, applied } — o valor de
+ * antes (null = não existia) e o que o instalador pôs; `changes.hook` diz se o hook foi
+ * acrescentado. É o que o --rollback desfaz. Um hook já registado noutro caminho é actualizado, não duplicado.
+ */
+export function applySessionSettings (settings, env, hookCommand) {
+  const nextEnv = Object.assign({}, settings.env)
+  const changes = { env: {}, hook: false }
+
+  for (const [name, value] of Object.entries(env)) {
+    const current = nextEnv[name]
+    const replaceable = current === undefined || (REPLACEABLE_ENV_VALUES[name] || []).includes(String(current))
+    if (!replaceable || String(current) === String(value)) continue
+    changes.env[name] = { previous: current === undefined ? null : current, applied: value }
+    nextEnv[name] = value
+  }
+
+  const result = Object.assign({}, settings, { env: nextEnv })
+  if (!hookCommand) return { settings: result, changes }
+
+  let found = false
+  const entries = []
+  for (const entry of (settings.hooks && settings.hooks.UserPromptSubmit) || []) {
+    const kept = []
+    for (const hook of entry.hooks || []) {
+      if (!isResumeGuardHook(hook)) { kept.push(hook); continue }
+      if (found) continue
+      found = true
+      kept.push(Object.assign({}, hook, { command: hookCommand }))
+    }
+    if (kept.length > 0) entries.push(Object.assign({}, entry, { hooks: kept }))
+  }
+  if (!found) {
+    entries.push({ hooks: [{ type: 'command', command: hookCommand, timeout: 5 }] })
+    changes.hook = true
+  }
+
+  result.hooks = Object.assign({}, settings.hooks, { UserPromptSubmit: entries })
+  return { settings: result, changes }
+}
+
+// A 2.7.1 guardava só o valor anterior; o aplicado era o env do perfil instalado.
+function normalizeEnvChange (change, installedEnv, name) {
+  if (change && typeof change === 'object') return change
+  return { previous: change === undefined ? null : change, applied: installedEnv && installedEnv[name] }
+}
+
+/**
+ * Desfaz o applySessionSettings: repõe as variáveis e tira o hook de retoma. Uma variável
+ * só volta atrás se ainda tiver o valor que o instalador pôs — se a pessoa a mudou
+ * depois, a escolha é dela e fica.
+ */
+export function revertSessionSettings (settings, changes, installedEnv) {
+  const result = Object.assign({}, settings)
+
+  if (changes && changes.env) {
+    const env = Object.assign({}, settings.env)
+    for (const [name, recorded] of Object.entries(changes.env)) {
+      const change = normalizeEnvChange(recorded, installedEnv, name)
+      if (change.applied === undefined || String(env[name]) !== String(change.applied)) continue
+      if (change.previous === null) delete env[name]
+      else env[name] = change.previous
+    }
+    result.env = env
+  }
+
+  if (settings.hooks && settings.hooks.UserPromptSubmit) {
+    const entries = settings.hooks.UserPromptSubmit
+      .map(function (entry) { return Object.assign({}, entry, { hooks: (entry.hooks || []).filter(function (hook) { return !isResumeGuardHook(hook) }) }) })
+      .filter(function (entry) { return entry.hooks.length > 0 })
+    const hooks = Object.assign({}, settings.hooks, { UserPromptSubmit: entries })
+    if (entries.length === 0) delete hooks.UserPromptSubmit
+    result.hooks = hooks
+  }
+
+  return result
+}
+
+/** A instalação mais antiga ganha: é ela que tem o valor de antes do instalador. */
+function mergeSettingsChanges (older, newer, installedEnv) {
+  if (!older) return newer
+  const env = Object.assign({}, newer.env)
+  for (const [name, change] of Object.entries(older.env || {})) env[name] = normalizeEnvChange(change, installedEnv, name)
+  return { env, hook: Boolean(older.hook || newer.hook) }
+}
+
+/**
+ * O perfil do Orca tem um CLAUDE.md que só importa o global. Escrever lá o bloco
+ * duplicava-o em todas as sessões do Orca — o global já o leva.
+ */
+export function importsGlobalClaudemd (content, isGlobalDirectory) {
+  return !isGlobalDirectory && /^\s*@~\/\.claude\/CLAUDE\.md\s*$/.test(content)
+}
+
+function claudemdOnlyImportsGlobal () {
+  const content = existsSync(claudemdPath) ? readFileSync(claudemdPath, 'utf8') : ''
+  return importsGlobalClaudemd(content, resolve(claudeDirectory) === resolve(homedir(), '.claude'))
+}
+
 // ---------------------------------------------------------------- rede / origem
 
 async function fetchJson (baseUrl, path) {
@@ -221,10 +333,12 @@ function describePlan (plan, currentState) {
   for (const write of plan.writes) lines.push(`  ${write.path}`)
   const stale = staleAgentFiles(currentState && currentState.files, plan.writes.map(function (write) { return write.path }), agentsDirectory)
   for (const path of stale) lines.push(`  ${path}  (removido — já não faz parte do perfil)`)
-  lines.push(`  bloco ${BLOCK_START} de ${claudemdPath}`)
-  if (plan.resolved.mainEffort) {
-    lines.push(`  ${settingsPath}  (só modelSettings.${plan.resolved.mainEffort.model}.effortLevel = ${plan.resolved.mainEffort.level}, com cópia de segurança)`)
-  }
+  if (claudemdOnlyImportsGlobal()) lines.push(`  (${claudemdPath} não muda: só importa o global)`)
+  else lines.push(`  bloco ${BLOCK_START} de ${claudemdPath}`)
+  const effortNote = plan.resolved.mainEffort ? `modelSettings.${plan.resolved.mainEffort.model}.effortLevel = ${plan.resolved.mainEffort.level}, ` : ''
+  const envNote = Object.entries(plan.resolved.env || {}).map(function ([name, value]) { return `env.${name} = ${value}, ` }).join('')
+  lines.push(`  ${settingsPath}  (só ${effortNote}${envNote}hook de retoma em UserPromptSubmit; com cópia de segurança)`)
+  lines.push(`  ${resumeGuardPath}`)
   lines.push(`  ${statePath}`)
   lines.push(`  ${resolvedPath}`)
   if (existsSync(claudemdPath)) lines.push(`  (cópia de segurança do CLAUDE.md actual)`)
@@ -299,28 +413,49 @@ function install (plan, currentState, now) {
   ).filter(function (path) { return existsSync(path) })
   for (const path of removedAgents) rmSync(path)
 
+  // O hook viaja ao lado deste ficheiro (o profile.sh descarrega-o); sem ele, não se regista.
+  const resumeGuardSource = join(dirname(fileURLToPath(import.meta.url)), 'resume-guard.mjs')
+  const hasResumeGuard = existsSync(resumeGuardSource)
+  if (hasResumeGuard) writeTextFile(resumeGuardPath, readFileSync(resumeGuardSource, 'utf8'))
+
+  // Uma cópia por perfil, a de antes da primeira corrida — é essa que vale a pena ter.
+  // Escrevê-la em cada corrida guardava só o que o próprio instalador tinha escrito.
   let settingsBackupPath = null
-  if (plan.resolved.mainEffort) {
-    const existingSettings = readJsonFileIfExists(settingsPath) || {}
-    if (existsSync(settingsPath)) {
-      settingsBackupPath = join(claudeDirectory, `settings.json.bak-${stamp}`)
-      copyFileSync(settingsPath, settingsBackupPath)
-    }
-    writeTextFile(settingsPath, JSON.stringify(applyMainEffort(existingSettings, plan.resolved.mainEffort), null, 2) + '\n')
+  let settings = readJsonFileIfExists(settingsPath) || {}
+  const settingsBackupCandidate = join(claudeDirectory, 'settings.json.bak-perfil')
+  if (existsSync(settingsPath) && !existsSync(settingsBackupCandidate)) {
+    copyFileSync(settingsPath, settingsBackupCandidate)
+    settingsBackupPath = settingsBackupCandidate
   }
+  if (plan.resolved.mainEffort) settings = applyMainEffort(settings, plan.resolved.mainEffort)
+
+  const previousChanges = (currentState && currentState.settingsChanges) || null
+  let settingsChanges = null
+  // Repor um perfil anterior à 1.2 (sem `env`) desfaz env e hook; repor um 1.2 mantém-nos.
+  if (plan.rollback && plan.resolved.env === undefined) {
+    settings = revertSessionSettings(settings, previousChanges, plan.installedEnv)
+  } else {
+    const session = applySessionSettings(settings, plan.resolved.env || {}, hasResumeGuard ? resumeGuardCommand : null)
+    settings = session.settings
+    settingsChanges = mergeSettingsChanges(previousChanges, session.changes, plan.installedEnv)
+  }
+  writeTextFile(settingsPath, JSON.stringify(settings, null, 2) + '\n')
 
   const existingClaudemd = existsSync(claudemdPath) ? readFileSync(claudemdPath, 'utf8') : ''
-
-  // O CLAUDE.md é escrito à mão e não vive em nenhum repositório. A migração da secção
-  // sem marcadores é a operação mais destrutiva deste instalador: guardar antes.
   let claudemdBackupPath = null
-  if (existingClaudemd) {
-    claudemdBackupPath = join(claudeDirectory, `CLAUDE.md.bak-${stamp}`)
-    writeTextFile(claudemdBackupPath, existingClaudemd)
-  }
+  let claudemdMode = 'não mexido (só importa o global)'
+  if (!claudemdOnlyImportsGlobal()) {
+    // O CLAUDE.md é escrito à mão e não vive em nenhum repositório. A migração da secção
+    // sem marcadores é a operação mais destrutiva deste instalador: guardar antes.
+    if (existingClaudemd) {
+      claudemdBackupPath = join(claudeDirectory, `CLAUDE.md.bak-${stamp}`)
+      writeTextFile(claudemdBackupPath, existingClaudemd)
+    }
 
-  const applied = applyManagedBlock(existingClaudemd, plan.claudemdBlock, plan.headings)
-  writeTextFile(claudemdPath, applied.content)
+    const applied = applyManagedBlock(existingClaudemd, plan.claudemdBlock, plan.headings)
+    writeTextFile(claudemdPath, applied.content)
+    claudemdMode = applied.mode
+  }
 
   if (existsSync(resolvedPath)) copyFileSync(resolvedPath, previousResolvedPath)
   writeTextFile(resolvedPath, JSON.stringify({ resolved: plan.resolved, quotaPolicy: plan.quotaPolicy }, null, 2) + '\n')
@@ -332,9 +467,10 @@ function install (plan, currentState, now) {
     quota_policy: { version: plan.quotaPolicy.version },
     installed_at: timestampWithOffset(now),
     files: plan.writes.map(function (write) { return write.path }),
+    settingsChanges,
   }, null, 2) + '\n')
 
-  return { backupDirectory, claudemdBackupPath, claudemdMode: applied.mode, removedAgents, settingsBackupPath }
+  return { backupDirectory, claudemdBackupPath, claudemdMode, removedAgents, settingsBackupPath }
 }
 
 // ---------------------------------------------------------------- entrada
@@ -355,15 +491,30 @@ function parseArguments (argv) {
 
 async function main () {
   const options = parseArguments(process.argv.slice(2))
+
+  // Antes de escrever o que quer que seja: um settings.json estragado a meio da instalação
+  // deixava o perfil com metade das coisas.
+  try {
+    readJsonFileIfExists(settingsPath)
+  } catch (error) {
+    throw new Error(`${settingsPath} não é JSON válido (${error.message}). Este perfil fica por instalar — corrige o ficheiro e corre outra vez.`)
+  }
+
   const currentState = readJsonFileIfExists(statePath)
   const now = new Date()
 
   if (options.rollback) {
     const previous = readJsonFileIfExists(previousResolvedPath)
-    if (!previous) throw new Error('não há perfil anterior guardado — nada para repor')
+    if (!previous) {
+      // Num PC com vários perfis, um que só teve uma instalação não pode fazer falhar os outros.
+      console.log('Só houve uma instalação neste perfil — nada para repor.')
+      return
+    }
 
     // Sem rede: repõe do que ficou em disco na instalação anterior.
     const plan = {
+      rollback: true,
+      installedEnv: ((readJsonFileIfExists(resolvedPath) || {}).resolved || {}).env,
       resolved: previous.resolved,
       quotaPolicy: previous.quotaPolicy,
       claudemdBlock: renderClaudemdBlock(previous.resolved),
@@ -391,6 +542,7 @@ async function main () {
   const loaded = await loadFromSite(options.baseUrl, options.profileId)
   const plan = buildPlan(loaded.base, loaded.profile, loaded.quotaPolicy)
   plan.headings = loaded.headings
+  plan.installedEnv = ((readJsonFileIfExists(resolvedPath) || {}).resolved || {}).env
 
   if (options.dryRun) {
     console.log(describePlan(plan, currentState))

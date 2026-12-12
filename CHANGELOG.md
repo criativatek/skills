@@ -1,5 +1,42 @@
 # Changelog
 
+## 2.7.2 — 2026-12-12
+- **Correcção: o backup de `settings.json` perdia a cópia de antes do instalador.** O
+  `settings.json.bak-perfil` era reescrito em cada corrida e os `.bak-<data>` antigos apagados. Agora
+  escreve-se só se não existir, e nenhum backup antigo é apagado.
+- O `--rollback` só repõe uma variável se ela ainda tiver o valor que o instalador pôs: um valor mudado
+  à mão depois fica. O `profile-state.json` guarda `{ previous, applied }`; o formato da 2.7.1 continua a ler-se.
+- `--rollback` num perfil com uma só instalação diz que não há nada para repor e sai sem erro.
+- Repor um perfil 1.2 mantém o env e o hook; só repor um anterior à 1.2 os tira.
+
+## 2.7.1 — 2026-12-12
+- **Correcção: o perfil do Orca não guardava estado.** O instalador saía de `install()` ao saltar o
+  `CLAUDE.md` que só importa o global, sem escrever `profile-state.json` nem `profile-resolved.json`;
+  o `--rollback` rebentava aí e o `profile.sh` saía com 1 em todos os PCs com Orca. Agora só salta o
+  `CLAUDE.md`.
+- `settings.json` com BOM passa a ler-se; inválido faz parar esse perfil antes de escrever o que quer
+  que seja, com mensagem clara, e o `profile.sh` continua para os outros e sai com 1 no fim.
+- O `--rollback` repõe as variáveis que o instalador mudou (o valor anterior fica no
+  `profile-state.json`) e tira o hook de retoma.
+- `CLAUDE_AUTOCOMPACT_PCT_OVERRIDE` só muda se faltar ou for o 50 antigo; um valor escolhido à mão fica.
+  Um hook de retoma noutro caminho é actualizado, e duplicados colapsam num.
+- Um só backup de `settings.json` por perfil (`settings.json.bak-perfil`), não um por corrida.
+- Mensagem do hook: o texto bloqueado não fica na caixa, aparece em «Original prompt» para copiar.
+  Verificado: `/clear` e outros comandos internos não disparam `UserPromptSubmit`.
+
+## 2.7.0 — 2026-12-12
+- **Hook de retoma (`install/resume-guard.mjs`, Node puro, macOS e Windows).** Em UserPromptSubmit, se a
+  última resposta do modelo tem mais de 1 h, bloqueia o primeiro prompt uma vez e propõe sessão nova com
+  nota de passagem; reenviar passa. Só em terminal e VS Code (`CLAUDE_CODE_ENTRYPOINT` `cli` ou
+  `claude-vscode`, sem variáveis `ORCA_*`): workers, bots do Orca e `claude -p` nunca param. Qualquer erro
+  deixa passar. Em 2026-12, retomar depois da cache expirar foi ~16% do gasto.
+- **Auto-compactação aos 25%** (`env.CLAUDE_AUTOCOMPACT_PCT_OVERRIDE`, era 50) passa a vir da base.
+- **Effort `medium` por defeito** no modelo principal do Standard e do Quality (era `high`); `/effort high`
+  quando a tarefa o pede. Perfis e base passam a 1.2.0.
+- **O instalador corre em todos os perfis do PC:** `~/.claude` e cada perfil do Orca
+  (`%APPDATA%`, `~/Library/Application Support` ou `~/.config` + `/orca/claude-profiles/*/home`), cujo
+  `settings.json` é cópia. Não escreve o bloco num `CLAUDE.md` que só importa o global — duplicava-o.
+
 ## 2.6.1 — 2026-11-22
 - `baseline-2026-11.md`: o script do modelo por subagente lia o primeiro `"model"` do transcript, que pode ser o
   do pai citado numa entrada que não é chamada — passa a ler só linhas facturadas. Acrescenta a primeira
