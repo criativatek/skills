@@ -31,3 +31,6 @@ jobs:
           source: dist/*
           target: /home/criativatek-skills/htdocs/skills.criativatek.com/
           strip_components: 1
+
+      - name: Verify MIME types served
+        run: node scripts/check-mime.mjs
