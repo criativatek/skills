@@ -34,9 +34,9 @@
     </div>
     <div class="hero-stats" id="heroStats">
       <div class="stat"><strong data-count="3">0</strong><span>frequências</span></div>
-      <div class="stat"><strong data-count="8">0</strong><span>skills globais</span></div>
+      <div class="stat"><strong data-count="64" id="statSkills">0</strong><span>skills no manifesto</span></div>
       <div class="stat"><strong data-count="1">0</strong><span>MCP por máquina</span></div>
-      <div class="stat"><strong data-count="100">0</strong><span>% comandos copiáveis</span></div>
+      <div class="stat"><strong data-count="1">0</strong><span>pedido para preparar o PC</span></div>
     </div>
   </div>
   <a class="scroll-cue" href="#comecar" aria-label="Ir para o conteúdo"><span></span></a>
@@ -82,8 +82,7 @@
     <a href="#orquestracao" class="sub">↳ Orquestração de modelos</a>
     <a href="#claudemd" class="sub">↳ CLAUDE.md global</a>
     <a href="#higiene" class="sub">↳ Higiene de sessão</a>
-    <a href="#skills-globais" class="sub">↳ Skills globais</a>
-    <a href="#task-observer" class="sub">↳ Task Observer</a>
+    <a href="#setupMachine" class="sub">↳ Do manifesto</a>
     <a href="#projeto">B · Por projeto</a>
     <a href="#pontual">C · Conforme a necessidade</a>
     <a href="#medir">Como medir</a>
@@ -100,80 +99,41 @@
     <!-- POR ONDE COMEÇAR -->
     <section id="comecar" class="rank-section">
       <h2><svg class="sec-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76"/></svg>Por onde começar</h2>
-
       <div class="note">
-        <strong>Esta página é executada, não lida.</strong> Colar a página inteira num agente instala
-        globais que já lá estão e liga servidores com credenciais que o projeto nunca vai usar.
-        Cola só a secção que corresponde ao que estás a fazer:
-        <strong>A</strong> numa máquina nova, <strong>B</strong> num projeto novo,
-        <strong>C</strong> quando precisares de uma ferramenta concreta.
-        Na secção C a regra é <strong>liga, usa, desliga</strong>.
+        <strong>Num computador novo, ou para pôr um em dia, faz um só pedido ao Claude Code:</strong>
       </div>
+      <div class="codeblock" data-raw>
+        <button class="copy">Copiar</button>
+<pre>Lê https://skills.criativatek.com/setup.md e ajusta este computador</pre>
+      </div>
+      <p class="lead">O Claude lê o <a href="/setup.json">manifesto</a> com tudo o que um PC deve ter,
+        compara com este — <code class="inl">~/.claude</code> e cada perfil do Orca, em macOS ou Windows —,
+        mostra o que vai mudar e pede confirmação. Instala só o que falta, com cópia de segurança antes;
+        nunca apaga nem sobrepõe configuração tua sem perguntar e nunca escreve tokens. Correr outra vez
+        não muda nada.</p>
+      <p class="effect">Só para ver o que falta, sem mudar nada:
+        <code class="inl">node check.mjs</code> (descarregado de <a href="/install/check.mjs">/install/check.mjs</a>).
+        As instruções que o Claude segue estão em <a href="/setup.md">setup.md</a>.</p>
 
       <div class="note warn">
-        Há aqui <code class="inl">git clone</code> seguido de instaladores de terceiros, MCPs com
-        credenciais e variáveis de ambiente com chaves. Cada bloco executável tem, por cima, uma linha
-        a dizer <em>o que faz à máquina</em> — lê-a antes de correr. Se um repositório ligado mudar de
-        conteúdo, o agente executa a versão nova sem ninguém rever.
+        O manifesto instala código de terceiros (skills, plugins, gstack) que corre com as permissões do
+        agente. Cada entrada tem um <em>porquê</em> e o comando exacto — lê o plano que o Claude mostra
+        antes de dizer que sim.
       </div>
-
-      <p class="lead">Se só tiveres 10 minutos numa máquina nova, fica-te por estas <strong>7</strong>,
-        por ordem de impacto. O resto fica para quando precisares.</p>
-      <ol class="rank-list">
-        <li><a href="#orquestracao" data-jump><span class="rank-n">1</span><span class="rank-body"><strong>Orquestração de modelos</strong><span class="tag req">obrigatório</span><em>Os 4 subagentes, cada um com o modelo e o orçamento de saída certos.</em></span></a></li>
-        <li><a href="#claudemd" data-jump><span class="rank-n">2</span><span class="rank-body"><strong>CLAUDE.md global</strong><span class="tag req">obrigatório</span><em>Diz ao agente quando delegar — por excepção, não por sistema.</em></span></a></li>
-        <li><a href="#task-observer" data-jump><span class="rank-n">3</span><span class="rank-body"><strong>Task Observer</strong><span class="tag req">obrigatório</span><em>Regista o que aprendeste à força. Cara: ~7k tokens por turno.</em></span></a></li>
-        <li><a href="#skills-globais" data-jump><span class="rank-n">4</span><span class="rank-body"><strong>Skills globais</strong><span class="tag rec">recomendado</span><em>Sete. Tudo o resto instala-se por projeto.</em></span></a></li>
-        <li><a href="#context7" data-jump><span class="rank-n">5</span><span class="rank-body"><strong>Context7</strong><span class="tag rec">recomendado</span><em>Docs actuais de qualquer biblioteca. O único MCP que se instala uma vez por máquina.</em></span></a></li>
-        <li><a href="#higiene" data-jump><span class="rank-n">6</span><span class="rank-body"><strong>Higiene de sessão</strong><span class="tag rec">recomendado</span><em>Quatro sessões de 25 turnos custam uma fracção de uma de 100.</em></span></a></li>
-        <li><a href="#gstack" data-jump><span class="rank-n">7</span><span class="rank-body"><strong>gstack</strong><span class="tag rec">recomendado</span><em>Browser headless, ship/deploy, revisão de planos e memória local.</em></span></a></li>
-      </ol>
 
       <table>
         <tr><th>Secção</th><th>Frequência</th><th>O que entra</th></tr>
-        <tr><td><a href="#maquina">A · Uma vez por máquina</a></td><td>uma vez</td><td>Claude Code, subagentes, <code class="inl">CLAUDE.md</code> global, Context7, skills globais, Task Observer</td></tr>
-        <tr><td><a href="#projeto">B · Por projeto</a></td><td>a cada projeto novo</td><td>Motion, Laravel Boost, MySQL, skills de stack, hook de sessão, <code class="inl">CLAUDE.md</code> do projeto</td></tr>
-        <tr><td><a href="#pontual">C · Conforme a necessidade</a></td><td>pontual</td><td>Playwright, Firecrawl, Graphify, 21st.dev, marketing, design, imagem/vídeo</td></tr>
+        <tr><td><a href="#maquina">A · Uma vez por máquina</a></td><td>uma vez, pelo pedido acima</td><td>Subagentes, <code class="inl">CLAUDE.md</code> global, hook de retoma, plugins, skills, Context7</td></tr>
+        <tr><td><a href="#projeto">B · Por projeto</a></td><td>a cada projeto novo</td><td>MCP de projecto (Motion, Laravel Boost, MySQL…), hook de sessão, <code class="inl">CLAUDE.md</code> do projeto</td></tr>
+        <tr><td><a href="#pontual">C · Conforme a necessidade</a></td><td>pontual</td><td>Playwright, Firecrawl, 21st.dev, marketing, design, imagem/vídeo</td></tr>
       </table>
     </section>
 
     <!-- A · UMA VEZ POR MÁQUINA -->
     <section id="maquina">
       <h2><svg class="sec-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="3" width="20" height="14" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg>A · Uma vez por máquina</h2>
-      <p class="lead">Instala-se uma vez e fica. Se estás num projeto novo numa máquina que já usas,
-        <strong>salta esta secção inteira</strong> e vai directo à <a href="#projeto">B</a>.</p>
-
-      <!-- Pré-requisitos -->
-      <div class="card">
-        <h3>Verificar o que já tens</h3>
-        <p class="desc">Corre num terminal. Cada linha deve devolver uma versão.</p>
-        <p class="effect">Não altera nada — só lê versões.</p>
-        <div class="codeblock">
-          <button class="copy">Copiar</button>
-<pre><span class="cmt"># Node.js 20+ (necessário para servidores MCP e para o npx)</span>
-node --version
-npm --version
-
-<span class="cmt"># Claude Code CLI — 2.1.170+ para o alias `fable` nos subagentes</span>
-claude --version
-
-<span class="cmt"># o npx tem de correr: é ele que arranca metade dos MCPs</span>
-npx --yes skills@latest --version</pre>
-        </div>
-        <div class="note">
-          <strong>Falta o Claude Code?</strong> Instala com
-          <code class="inl">npm install -g @anthropic-ai/claude-code</code> e autentica com
-          <code class="inl">claude</code> (segue o login no browser). Se a versão for inferior a
-          2.1.170, corre <code class="inl">claude update</code> antes de criar os subagentes.
-        </div>
-        <div class="note warn">
-          <strong>Se o último comando falhar com</strong>
-          <code class="inl">Class extends value undefined is not a constructor or null</code>,
-          o problema é o Node, não o pacote — vê
-          <a href="#problemas">Problemas comuns</a>. Acontece com o nvm do Herd, e parte também o
-          Chrome DevTools MCP e tudo o resto que arranque por <code class="inl">npx</code>.
-        </div>
-      </div>
+      <p class="lead">O que o <a href="#comecar">pedido único</a> instala. Esta lista é gerada do
+        <a href="/setup.json">manifesto</a> — para mudar o que um PC deve ter, muda-se lá.</p>
 
       <!-- Orquestração de modelos -->
       <div class="card" id="orquestracao">
@@ -472,383 +432,21 @@ as sessões.</pre>
         </table>
       </div>
 
-      <!-- Context7 -->
-      <div class="card" id="context7">
-        <h3>Context7 <span class="tag rec">recomendado</span> <span class="tag">único MCP a escopo de utilizador</span></h3>
-        <p class="desc">Injeta documentação <em>atualizada</em> de qualquer biblioteca (Tailwind, Vue,
-          React, Laravel, Node…) diretamente no contexto. Acaba com respostas baseadas em versões antigas.
-          É o único servidor que se instala <strong>uma vez por máquina</strong> — o
-          <a href="#motion">Motion</a> também entra em todos os projetos, mas a
-          <code class="inl">-s project</code>, com o resto da secção B.</p>
-        <p class="effect">Regista um servidor MCP remoto em <em>user scope</em> — fica activo em todos os projetos.</p>
-        <div class="codeblock">
-          <button class="copy">Copiar</button>
-<pre>claude mcp add --transport http context7 https://mcp.context7.com/mcp -s user</pre>
-        </div>
-        <div class="note">
-          <strong>O contexto já não é o argumento principal para restringir MCPs.</strong> A
-          <em>tool search</em> está activa por defeito: no arranque só carregam os nomes das ferramentas
-          e as instruções do servidor, e os esquemas completos entram só quando são precisos.
-          Acrescentar servidores tem hoje impacto pequeno na janela — muita literatura sobre o assunto
-          ainda descreve o comportamento antigo.
-        </div>
-        <div class="note warn">
-          <strong>As razões para restringir mantêm-se, mas são outras:</strong>
-          <strong>credenciais</strong> — um MCP com acesso à BD ou ao GitHub ligado em todos os projetos
-          é acesso que não precisas de ter aberto; <strong>precisão da escolha</strong> — acima de umas
-          dezenas de ferramentas disponíveis o agente escolhe pior entre alternativas parecidas;
-          <strong>relevância</strong> — instruções de servidores irrelevantes continuam a carregar no
-          arranque e a competir pela atenção do modelo.
-        </div>
+      <div id="setupMachine" class="setup-items" data-scope="machine">
+        <noscript><p class="desc">Lista em <a href="/setup.json">setup.json</a>.</p></noscript>
       </div>
 
-      <!-- Skills globais -->
-      <div class="card" id="skills-globais">
-        <h3>Skills globais <span class="tag rec">recomendado</span></h3>
-        <p class="desc">De cada skill instalada fica <strong>sempre carregado o nome e a
-          descrição</strong> — é assim que o agente sabe que existe. O corpo só entra quando é invocada,
-          e aí fica até ao fim da sessão. Global só para o que é transversal a quase todos os projetos:
-          <strong>sete</strong> aqui, mais a <a href="#task-observer">Task Observer</a> a seguir — oito ao
-          todo. Stack, Playwright, design e marketing instalam-se por projeto.</p>
-        <p class="effect">Escreve pastas em <code class="inl">~/.claude/skills/</code> e regista-as em
-          <code class="inl">~/.claude/skills-lock.json</code>. Código de terceiros que corre com as
-          permissões do agente.</p>
-        <div class="codeblock">
-          <button class="copy">Copiar</button>
-<pre>npx skills add https://github.com/github/awesome-copilot --skill git-commit -g
-npx skills add https://github.com/github/awesome-copilot --skill refactor -g
-npx skills add https://github.com/vercel-labs/skills --skill find-skills -g
-npx skills add https://github.com/obra/superpowers --skill systematic-debugging -g
-npx skills add https://github.com/obra/superpowers --skill writing-plans -g
-npx skills add https://github.com/obra/superpowers --skill executing-plans -g
-npx skills add https://github.com/obra/superpowers --skill verification-before-completion -g</pre>
-        </div>
-        <table>
-          <tr><th>Skill</th><th>O que faz</th></tr>
-          <tr><td>git-commit</td><td>Mensagens de commit a partir das alterações</td></tr>
-          <tr><td>refactor</td><td>Refatorar preservando o comportamento</td></tr>
-          <tr><td>find-skills</td><td>Descobrir e instalar outras skills</td></tr>
-          <tr><td>systematic-debugging</td><td>Debugging sistemático — usa esta e dispensa a <code class="inl">diagnose</code></td></tr>
-          <tr><td>writing-plans</td><td>Planos de implementação estruturados</td></tr>
-          <tr><td>executing-plans</td><td>Executar planos passo a passo</td></tr>
-          <tr><td>verification-before-completion</td><td>Verificar antes de dar por concluído</td></tr>
-        </table>
-        <div class="note warn">
-          <strong>O <code class="inl">git-commit</code> e o <code class="inl">refactor</code> imprimem</strong>
-          <code class="inl">PromptScript does not support global skill installation</code>
-          <strong>e instalam à mesma.</strong> O <code class="inl">SKILL.md</code> entra em
-          <code class="inl">~/.claude/skills/</code>; o que falha é um PromptScript acessório do mesmo
-          pacote. Confirma com <code class="inl">npx skills list</code> em vez de acreditar no erro.
-        </div>
-        <div class="note">
-          <strong>O que não pôr aqui:</strong> <code class="inl">full-output-enforcement</code> (contradiz
-          directamente os orçamentos de saída dos subagentes),
-          <code class="inl">subagent-driven-development</code> e
-          <code class="inl">dispatching-parallel-agents</code> (empurram para delegar por sistema, quando
-          a configuração acima delega por excepção). Se já os tens instalados, remove-os — uma das
-          instruções vai perder e não controlas qual.
-        </div>
-      </div>
-
-      <!-- Task Observer -->
-      <div class="card" id="task-observer">
-        <h3>Task Observer <span class="tag req">obrigatório</span></h3>
-        <p class="desc">Observa a sessão em curso e regista o que aprendeste à força — correcções que
-          deste ao agente, padrões de trabalho, decisões que se repetem. Escreve num log estruturado e,
-          num ciclo de revisão separado, transforma esse log em skills novas ou melhoradas.
-          <strong>Não altera skills sozinha</strong>: propõe, tu decides.</p>
-        <p class="effect">Escreve <code class="inl">.agents/skills/task-observer/</code> com link simbólico
-          para o Claude Code, e um log em <code class="inl">skill-observations/</code>.</p>
-        <div class="codeblock">
-          <button class="copy">Copiar</button>
-<pre>npx skills add https://github.com/rebelytics/one-skill-to-rule-them-all --skill task-observer -g</pre>
-        </div>
-        <table>
-          <tr><th>Momento</th><th>O que fazer</th></tr>
-          <tr><td>Durante a sessão</td><td>Nada — observa sozinha depois de invocada</td></tr>
-          <tr><td>Ao fechar</td><td>Perguntar <em>«alguma observação registada?»</em> antes do commit</td></tr>
-          <tr><td>Ciclo de revisão</td><td>Ler <code class="inl">skill-observations/log.md</code> e decidir o que vira skill</td></tr>
-        </table>
-        <div class="note warn">
-          <strong>Custa ~7k tokens em todos os turnos.</strong> O <code class="inl">SKILL.md</code> tem
-          <strong>24,9 KB</strong> e a skill foi feita para estar activa a sessão inteira — pela regra das
-          <a href="#skills-globais">skills globais</a>, o corpo entra quando é invocada e fica até ao fim.
-          Numa sessão longa isso é mais caro que qualquer outra skill deste guia (a
-          <code class="inl">motion</code>, para comparar, tem 4,5 KB e só carrega quando animas).
-          <strong>Se a sessão for curta ou mecânica, não a invoques.</strong>
-        </div>
-        <div class="note">
-          <strong>Sobrepõe-se a três coisas que já tens.</strong> A <code class="inl">learn</code> guarda
-          aprendizagens do projeto, o <a href="#gbrain">GBrain</a> dá memória persistente pesquisável, e a
-          regra de memória do <a href="#claudemd">CLAUDE.md global</a> já manda guardar decisões e
-          armadilhas antes de cada commit. O que esta acrescenta é fazê-lo <strong>sem lhe pedires</strong>
-          — e é essa a parte a vigiar, porque cada skill que ela propuser passa a custar nome e descrição
-          em todas as sessões seguintes. Aceita poucas.
-        </div>
-      </div>
-
-      <!-- gstack -->
-      <div class="card" id="gstack">
-        <h3>gstack <span class="tag rec">recomendado</span> <span class="tag opt">instalação diferente</span></h3>
-        <p class="desc">Suite grande de skills para todo o ciclo de engenharia com IA — browser headless
-          rápido (<code class="inl">/browse</code>), revisão de planos por perfis (CEO, design, eng, devex),
-          ship/deploy (<code class="inl">/ship</code>, <code class="inl">/land-and-deploy</code>,
-          <code class="inl">/canary</code>), debugging sistemático (<code class="inl">/investigate</code>),
-          pentesting autónomo (<code class="inl">/shannon</code>) e memória persistente local
-          (<code class="inl">/setup-gbrain</code>). Um repositório, um instalador.</p>
-        <p class="effect">Clona um repositório de terceiros para <code class="inl">~/.claude/skills/gstack</code>
-          e corre o instalador dele. Instala ~55 skills de uma vez. <strong>Lê o <code class="inl">setup</code>
-          antes de correr.</strong></p>
-        <div class="codeblock">
-          <button class="copy">Copiar</button>
-<pre>git clone --single-branch --depth 1 https://github.com/garrytan/gstack.git ~/.claude/skills/gstack
-cd ~/.claude/skills/gstack && ./setup</pre>
-        </div>
-        <div class="note warn">
-          Sobrepõe-se ao Playwright e ao Chrome DevTools para tarefas de browser — usa o gstack para
-          QA/dogfooding rápido do dia a dia, e o Playwright quando precisas de testes E2E formais.
-          A <code class="inl">/investigate</code> do gstack sobrepõe-se à
-          <code class="inl">systematic-debugging</code>: escolhe uma e habitua-te a ela.
-        </div>
-      </div>
-
-      <!-- GBrain -->
-      <div class="card" id="gbrain">
-        <h3>GBrain <span class="tag rec">recomendado</span></h3>
-        <p class="desc">Memória persistente local (RAG) entre sessões e projetos — o Claude deixa de
-          precisar de reexplicar contexto ou reler o código todo em cada conversa nova. Pesquisa semântica
-          sobre código e notas via <code class="inl">gbrain search</code> /
-          <code class="inl">gbrain code-def</code>, registada como MCP. Requer o
-          <a href="#gstack">gstack</a>.</p>
-        <p class="effect">Cria uma base de dados local em <code class="inl">~/.gbrain/</code> e regista um MCP em user scope.</p>
-        <div class="codeblock">
-          <button class="copy">Copiar</button>
-<pre>/setup-gbrain</pre>
-        </div>
-        <div class="note">
-          Escolhe <strong>PGLite local</strong> para uso a solo (sem contas, ~30s, cérebro isolado nesta
-          máquina). Supabase/remoto só compensam para partilhar a memória entre máquinas ou com a equipa.
-          Chave de embeddings antes de correr: <code class="inl">VOYAGE_API_KEY</code> (recomendada para
-          código), ou <code class="inl">OPENAI_API_KEY</code>. Sem chave o assistente deixa avançar
-          (<code class="inl">--no-embedding</code>) mas fica sem pesquisa semântica.
-        </div>
-        <div class="note warn">
-          <strong><code class="inl">gbrain ✗ Failed to connect</code> em Windows</strong> quase sempre é
-          um processo <code class="inl">gbrain serve</code> órfão a segurar o lock do PGLite — mata-o e
-          o servidor volta. Ver <a href="#problemas">Problemas comuns</a>.
-        </div>
-      </div>
-
-      <!-- CodeBurn -->
-      <div class="card" id="codeburn">
-        <h3>CodeBurn <span class="tag rec">recomendado</span></h3>
-        <p class="desc">Dashboard local (terminal) que lê os logs de sessão e mostra custo/tokens gastos
-          por projeto, modelo e tarefa, em 31 ferramentas diferentes (Claude Code, Cursor, Codex,
-          Gemini…). Corre 100% local — sem API key, nada sai da máquina. Complementa o
-          <a href="#medir"><code class="inl">/usage</code></a>: aquele é do plano, este é por
-          projeto/cliente.</p>
-        <p class="effect">Não instala nada — <code class="inl">npx</code> corre e sai. Lê os logs de sessão locais.</p>
-        <div class="codeblock">
-          <button class="copy">Copiar</button>
-<pre>npx codeburn</pre>
-        </div>
-      </div>
-
-      <!-- Caveman -->
-      <div class="card" id="caveman">
-        <h3>Caveman <span class="tag opt">opcional</span></h3>
-        <p class="desc">Faz o Claude Code responder em estilo comprimido — sem artigos, sem palavras de
-          preenchimento, telegráfico — mantendo código, paths e URLs intactos.</p>
-        <p class="effect">Instala um plugin e um marketplace no Claude Code. Activa-se em todas as conversas, em todos os projetos.</p>
-        <div class="codeblock">
-          <button class="copy">Copiar</button>
-<pre>claude plugin marketplace add JuliusBrussee/caveman
-claude plugin install caveman@caveman</pre>
-        </div>
-        <div class="note warn">
-          <strong>Deixou de ser obrigatório, e vale a pena perceber porquê.</strong> Numa sessão medida,
-          o output foi 838k de ~373M de tokens — <em>fracção de por cento</em> do total. Em troca degrada
-          explicações e raciocínio. Se o objectivo é poupar, o ganho está no <em>contexto</em>
-          (<a href="#higiene">higiene de sessão</a>) e nos <a href="#orquestracao">orçamentos dos
-          subagentes</a>, não na compressão da resposta. Usa-o se gostas do estilo — não como medida de
-          custo.
-        </div>
-      </div>
-
-      <!-- Ponytail -->
-      <div class="card">
-        <h3>Ponytail <span class="tag rec">recomendado</span></h3>
-        <p class="desc">Força a solução mais simples que funciona — questiona se a tarefa precisa mesmo de
-          existir (YAGNI), prefere stdlib/nativo a dependências novas, e corta abstrações especulativas
-          antes de escrever código. Ao contrário do Caveman, mexe no que <em>é construído</em>, não em
-          como se fala — e isso é onde o custo real está.</p>
-        <p class="effect">Instala um plugin e um marketplace no Claude Code, activo em todos os projetos.</p>
-        <div class="codeblock">
-          <button class="copy">Copiar</button>
-<pre>claude plugin marketplace add DietrichGebert/ponytail
-claude plugin install ponytail@ponytail</pre>
-        </div>
-      </div>
-
-      <!-- Browser Harness -->
-      <div class="card" id="browser-harness">
-        <h3>Browser Harness <span class="tag opt">opcional</span></h3>
-        <p class="desc">Liga o Claude ao Chrome real via CDP, sem abstração — quando falta alguma
-          capacidade, é o próprio agente que escreve o código em runtime e vai guardando "skills" por site.
-          Usa-o quando o gstack e o Playwright se arrastam em sites difíceis.</p>
-        <p class="effect">Instala uma ferramenta Python via <code class="inl">uv</code> e regista uma skill. Pede acesso ao teu Chrome.</p>
-        <div class="note">
-          Cola este pedido numa conversa do Claude Code (não é um comando de terminal):
-        </div>
-        <div class="codeblock">
-          <button class="copy">Copiar</button>
-<pre>Instala ou atualiza o browser-harness para a versão estável mais recente com uv usando
-Python 3.12, regista a skill a partir de `browser-harness skill`, e liga-o ao meu browser.</pre>
-        </div>
-        <div class="note warn">
-          Terceira ferramenta de browser a par do gstack e do Playwright. <strong>Escolhe uma como
-          predefinição</strong> e guarda esta para os casos em que a predefinida falha.
-        </div>
-      </div>
     </section>
 
     <!-- B · POR PROJETO -->
     <section id="projeto">
       <h2><svg class="sec-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>B · Por projeto</h2>
-      <p class="lead">Corre na raiz do projeto, uma vez por projeto novo. Tudo aqui usa
-        <code class="inl">-s project</code> — as credenciais são deste projeto e não têm de estar abertas
-        nos outros.</p>
+      <p class="lead">Corre na raiz do projeto, uma vez por projeto novo, só o que o projeto usa.
+        Os MCP vêm do <a href="/setup.json">manifesto</a> e usam sempre <code class="inl">-s project</code>
+        — nunca âmbito user: as credenciais são deste projeto e não têm de estar abertas nos outros.</p>
 
-      <!-- Motion -->
-      <div class="card" id="motion">
-        <h3>Motion <span class="tag req">obrigatório</span></h3>
-        <p class="desc">MCP oficial do <a href="https://motion.dev">Motion</a> (ex-Framer Motion). Duas
-          ferramentas: <code class="inl">search-motion-docs</code> e
-          <code class="inl">generate-css-easing</code>. A segunda é a que justifica o servidor — gera curvas
-          <code class="inl">linear()</code> de mola e bounce, que nenhuma pesquisa de documentação produz.</p>
-        <p class="effect">Acrescenta uma entrada ao <code class="inl">.mcp.json</code> do projeto. Servidor
-          remoto, sem token nem conta.</p>
-        <div class="codeblock">
-          <button class="copy">Copiar</button>
-<pre>claude mcp add --transport http motion https://mcp.motion.dev -s project</pre>
-        </div>
-        <div class="note">
-          <strong>Onde encaixa.</strong> A <a href="#design">emil-design-eng</a> decide <em>o quê</em>
-          animar, com que curva e a que velocidade; este MCP gera a curva e confirma a API da versão que
-          tens. O <a href="#context7">Context7</a> também serve docs do Motion — a parte que não duplica é
-          a geração de springs.
-        </div>
-        <div class="note warn">
-          <strong>O <code class="inl">MotionScore</code> é pago.</strong> As auditorias de
-          jank e layout thrash e o editor visual de transições estão noutro endpoint
-          (<code class="inl">https://mcp.motion.dev/plus</code>) e exigem Motion+. O comando acima é o free:
-          boas práticas, docs, exemplos e springs.
-        </div>
-        <div class="note">
-          Há também <code class="inl">npx motion-ai</code>, o instalador oficial — traz a skill
-          <code class="inl">motion</code>, um agente <code class="inl">motion-reviewer</code> e os dois
-          endpoints de uma vez. É interactivo e <strong>reescreve a configuração MCP no sítio</strong>;
-          a linha acima faz o essencial e vê-se o que faz.
-        </div>
-      </div>
-
-      <!-- Laravel Boost -->
-      <div class="card">
-        <h3>Laravel Boost <span class="tag rec">todo o projeto Laravel</span></h3>
-        <p class="desc">Servidor MCP oficial do Laravel: rotas, modelos, migrations, config e docs da versão
-          exacta que usas. <strong>Substitui grande parte da exploração manual</strong> — com o Boost
-          ligado, o <code class="inl">Explore</code> raramente é preciso num Laravel.</p>
-        <p class="effect">Instala um pacote Composer de dev e escreve config MCP na raiz do projeto.</p>
-        <div class="codeblock">
-          <button class="copy">Copiar</button>
-<pre><span class="cmt"># corre na raiz do projeto Laravel</span>
-composer require laravel/boost --dev
-php artisan boost:install</pre>
-        </div>
-      </div>
-
-      <!-- MySQL -->
-      <div class="card">
-        <h3>MySQL <span class="tag rec">projetos com BD</span></h3>
-        <p class="desc">Liga o Claude à base de dados do projeto — inspecionar tabelas, correr queries de
-          leitura. Verificar contra dados reais antes de escrever código que deles depende é metade do
-          valor do <code class="inl">architect</code>.</p>
-        <p class="effect">Escreve <code class="inl">.mcp.json</code> na raiz do projeto, <strong>com as credenciais da BD lá dentro</strong>.</p>
-        <div class="codeblock">
-          <button class="copy">Copiar</button>
-<pre>claude mcp add mysql -s project \
-  -e MYSQL_HOST=127.0.0.1 -e MYSQL_PORT=3306 \
-  -e MYSQL_USER=root -e MYSQL_PASS= -e MYSQL_DB=nome_da_bd \
-  -- npx -y @benborla29/mcp-server-mysql</pre>
-        </div>
-        <div class="note warn">
-          Aponta para a BD <strong>local</strong>, nunca produção, e de preferência com um utilizador
-          <strong>só de leitura</strong>. O <code class="inl">.mcp.json</code> fica versionado —
-          não metas lá passwords a sério.
-        </div>
-      </div>
-
-      <!-- GitHub -->
-      <div class="card">
-        <h3>GitHub <span class="tag opt">só onde revês PRs pelo agente</span></h3>
-        <p class="desc">Ler/abrir issues e PRs, navegar repositórios e rever código. Só nos projetos onde
-          realmente fazes isso pelo agente.</p>
-        <p class="effect">Regista um MCP remoto com um token de acesso ao teu GitHub.</p>
-        <div class="codeblock">
-          <button class="copy">Copiar</button>
-<pre>claude mcp add --transport http github https://api.githubcopilot.com/mcp/ \
-  -H "Authorization: Bearer SEU_GITHUB_TOKEN" -s project</pre>
-        </div>
-        <div class="note warn">
-          <strong>Nunca ponhas o token no <code class="inl">env</code> do
-          <code class="inl">~/.claude/settings.json</code></strong> — dali é injectado em todas as sessões
-          e todos os projetos, e fica em claro no disco. Prefere <code class="inl">gh auth login</code>
-          (o MCP lê o <code class="inl">gh</code> CLI) ou uma variável de ambiente do sistema
-          operativo. Se já lá tiveres um, <strong>revoga-o primeiro</strong> e só depois limpa o
-          ficheiro — limpar não invalida nada.
-        </div>
-      </div>
-
-      <!-- Sentry -->
-      <div class="card">
-        <h3>Sentry <span class="tag opt">só com produção monitorizada</span></h3>
-        <p class="desc">Deixa o Claude ver erros e issues de produção para diagnóstico. Autentica via OAuth
-          no browser ao ligar.</p>
-        <p class="effect">Regista um MCP remoto com acesso de leitura aos erros de produção deste projeto.</p>
-        <div class="codeblock">
-          <button class="copy">Copiar</button>
-<pre>claude mcp add --transport http sentry https://mcp.sentry.dev/mcp -s project</pre>
-        </div>
-      </div>
-
-      <!-- Skills de stack -->
-      <div class="card">
-        <h3>Skills de stack <span class="tag rec">recomendado</span></h3>
-        <p class="desc">Instala só as que fazem sentido para a linguagem/framework deste projeto. Sem
-          <code class="inl">-g</code>: se ficarem globais, carregam a descrição no arranque de projetos
-          onde não servem para nada.</p>
-        <p class="effect">Escreve pastas em <code class="inl">.claude/skills/</code> dentro do projeto.</p>
-        <div class="codeblock">
-          <button class="copy">Copiar</button>
-<pre>npx skills add https://github.com/jeffallan/claude-skills --skill laravel-specialist
-npx skills add https://github.com/jeffallan/claude-skills --skill php-pro
-npx skills add https://github.com/wshobson/agents --skill sql-optimization-patterns
-npx skills add https://github.com/mattpocock/skills --skill codebase-design
-npx skills add https://github.com/mattpocock/skills --skill tdd</pre>
-        </div>
-        <table>
-          <tr><th>Skill</th><th>O que faz</th><th>Repositório</th></tr>
-          <tr><td>laravel-specialist</td><td>Convenções e padrões Laravel</td><td><a href="https://github.com/jeffallan/claude-skills" target="_blank" rel="noopener">jeffallan/claude-skills</a></td></tr>
-          <tr><td>php-pro</td><td>PHP moderno — tipos, atributos, performance</td><td>jeffallan/claude-skills</td></tr>
-          <tr><td>sql-optimization-patterns</td><td>Índices, queries N+1, performance</td><td><a href="https://github.com/wshobson/agents" target="_blank" rel="noopener">wshobson/agents</a></td></tr>
-          <tr><td>codebase-design</td><td>Módulos profundos — muito comportamento atrás de uma interface pequena e testável</td><td><a href="https://github.com/mattpocock/skills" target="_blank" rel="noopener">mattpocock/skills</a></td></tr>
-          <tr><td>tdd</td><td>Escrever o teste antes do código</td><td>mattpocock/skills</td></tr>
-        </table>
-        <div class="note">
-          Escolhe <strong>uma</strong> skill de arquitetura: <code class="inl">codebase-design</code>
-          <em>ou</em> <code class="inl">architecture-designer</code>. Duplicados custam a descrição no
-          arranque e ainda fazem o agente escolher mal entre as duas.
-        </div>
+      <div id="setupProject" class="setup-items" data-scope="project">
+        <noscript><p class="desc">Lista em <a href="/setup.json">setup.json</a> (entradas com <code class="inl">"scope": "project"</code>).</p></noscript>
       </div>
 
       <!-- Hook de sessão -->
@@ -927,6 +525,109 @@ npx skills add https://github.com/mattpocock/skills --skill tdd</pre>
         <tr><td><a href="#marketing">Marketing e conteúdo</a></td><td>Copy, SEO, social</td><td>Nada que fazer num projeto Laravel</td></tr>
         <tr><td><a href="#codex">Codex</a></td><td>Segunda opinião de família diferente, debugging teimoso</td><td>Valida CLI, permissões e sandbox num projeto secundário antes de lhe dar execução autónoma</td></tr>
       </table>
+
+      <!-- Task Observer -->
+      <div class="card" id="task-observer">
+        <h3>Task Observer <span class="tag opt">opcional</span></h3>
+        <p class="desc">Observa a sessão em curso e regista o que aprendeste à força — correcções que
+          deste ao agente, padrões de trabalho, decisões que se repetem. Escreve num log estruturado e,
+          num ciclo de revisão separado, transforma esse log em skills novas ou melhoradas.
+          <strong>Não altera skills sozinha</strong>: propõe, tu decides.</p>
+        <p class="effect">Escreve <code class="inl">.agents/skills/task-observer/</code> com link simbólico
+          para o Claude Code, e um log em <code class="inl">skill-observations/</code>.</p>
+        <div class="codeblock">
+          <button class="copy">Copiar</button>
+<pre>npx skills add https://github.com/rebelytics/one-skill-to-rule-them-all --skill task-observer -g</pre>
+        </div>
+        <table>
+          <tr><th>Momento</th><th>O que fazer</th></tr>
+          <tr><td>Durante a sessão</td><td>Nada — observa sozinha depois de invocada</td></tr>
+          <tr><td>Ao fechar</td><td>Perguntar <em>«alguma observação registada?»</em> antes do commit</td></tr>
+          <tr><td>Ciclo de revisão</td><td>Ler <code class="inl">skill-observations/log.md</code> e decidir o que vira skill</td></tr>
+        </table>
+        <div class="note warn">
+          <strong>Custa ~7k tokens em todos os turnos.</strong> O <code class="inl">SKILL.md</code> tem
+          <strong>24,9 KB</strong> e a skill foi feita para estar activa a sessão inteira — pela regra das
+          <a href="#skills">skills</a>, o corpo entra quando é invocada e fica até ao fim.
+          Numa sessão longa isso é mais caro que qualquer outra skill deste guia (a
+          <code class="inl">motion</code>, para comparar, tem 4,5 KB e só carrega quando animas).
+          <strong>Se a sessão for curta ou mecânica, não a invoques.</strong>
+        </div>
+        <div class="note">
+          <strong>Sobrepõe-se a três coisas que já tens.</strong> A <code class="inl">learn</code> guarda
+          aprendizagens do projeto, o <a href="#gbrain">GBrain</a> dá memória persistente pesquisável, e a
+          regra de memória do <a href="#claudemd">CLAUDE.md global</a> já manda guardar decisões e
+          armadilhas antes de cada commit. O que esta acrescenta é fazê-lo <strong>sem lhe pedires</strong>
+          — e é essa a parte a vigiar, porque cada skill que ela propuser passa a custar nome e descrição
+          em todas as sessões seguintes. Aceita poucas.
+        </div>
+      </div>
+
+
+      <!-- GBrain -->
+      <div class="card" id="gbrain">
+        <h3>GBrain <span class="tag rec">recomendado</span></h3>
+        <p class="desc">Memória persistente local (RAG) entre sessões e projetos — o Claude deixa de
+          precisar de reexplicar contexto ou reler o código todo em cada conversa nova. Pesquisa semântica
+          sobre código e notas via <code class="inl">gbrain search</code> /
+          <code class="inl">gbrain code-def</code>, registada como MCP. Requer o
+          <a href="#gstack">gstack</a>.</p>
+        <p class="effect">Cria uma base de dados local em <code class="inl">~/.gbrain/</code> e regista um MCP em user scope.</p>
+        <div class="codeblock">
+          <button class="copy">Copiar</button>
+<pre>/setup-gbrain</pre>
+        </div>
+        <div class="note">
+          Escolhe <strong>PGLite local</strong> para uso a solo (sem contas, ~30s, cérebro isolado nesta
+          máquina). Supabase/remoto só compensam para partilhar a memória entre máquinas ou com a equipa.
+          Chave de embeddings antes de correr: <code class="inl">VOYAGE_API_KEY</code> (recomendada para
+          código), ou <code class="inl">OPENAI_API_KEY</code>. Sem chave o assistente deixa avançar
+          (<code class="inl">--no-embedding</code>) mas fica sem pesquisa semântica.
+        </div>
+        <div class="note warn">
+          <strong><code class="inl">gbrain ✗ Failed to connect</code> em Windows</strong> quase sempre é
+          um processo <code class="inl">gbrain serve</code> órfão a segurar o lock do PGLite — mata-o e
+          o servidor volta. Ver <a href="#problemas">Problemas comuns</a>.
+        </div>
+      </div>
+
+
+      <!-- CodeBurn -->
+      <div class="card" id="codeburn">
+        <h3>CodeBurn <span class="tag rec">recomendado</span></h3>
+        <p class="desc">Dashboard local (terminal) que lê os logs de sessão e mostra custo/tokens gastos
+          por projeto, modelo e tarefa, em 31 ferramentas diferentes (Claude Code, Cursor, Codex,
+          Gemini…). Corre 100% local — sem API key, nada sai da máquina. Complementa o
+          <a href="#medir"><code class="inl">/usage</code></a>: aquele é do plano, este é por
+          projeto/cliente.</p>
+        <p class="effect">Não instala nada — <code class="inl">npx</code> corre e sai. Lê os logs de sessão locais.</p>
+        <div class="codeblock">
+          <button class="copy">Copiar</button>
+<pre>npx codeburn</pre>
+        </div>
+      </div>
+
+
+      <!-- Browser Harness -->
+      <div class="card" id="browser-harness">
+        <h3>Browser Harness <span class="tag opt">opcional</span></h3>
+        <p class="desc">Liga o Claude ao Chrome real via CDP, sem abstração — quando falta alguma
+          capacidade, é o próprio agente que escreve o código em runtime e vai guardando "skills" por site.
+          Usa-o quando o gstack e o Playwright se arrastam em sites difíceis.</p>
+        <p class="effect">Instala uma ferramenta Python via <code class="inl">uv</code> e regista uma skill. Pede acesso ao teu Chrome.</p>
+        <div class="note">
+          Cola este pedido numa conversa do Claude Code (não é um comando de terminal):
+        </div>
+        <div class="codeblock">
+          <button class="copy">Copiar</button>
+<pre>Instala ou atualiza o browser-harness para a versão estável mais recente com uv usando
+Python 3.12, regista a skill a partir de `browser-harness skill`, e liga-o ao meu browser.</pre>
+        </div>
+        <div class="note warn">
+          Terceira ferramenta de browser a par do gstack e do Playwright. <strong>Escolhe uma como
+          predefinição</strong> e guarda esta para os casos em que a predefinida falha.
+        </div>
+      </div>
 
       <!-- Playwright -->
       <div class="card" id="playwright">
@@ -1222,12 +923,7 @@ npx skills add https://github.com/vyralcontent/content-skills --skill viral-capt
         <p class="desc">Liga o Codex CLI da OpenAI ao Claude Code como sub-agente de resgate — para quando
           o Claude fica bloqueado 2× seguidas na mesma tarefa. Vale pelo que a
           <a href="#orquestracao">equipa de subagentes</a> não dá: uma família de modelos diferente.</p>
-        <p class="effect">Instala um plugin e um marketplace no Claude Code, e dá-lhe acesso ao Codex CLI local.</p>
-        <div class="codeblock">
-          <button class="copy">Copiar</button>
-<pre>claude plugin marketplace add openai/codex-plugin-cc
-claude plugin install codex@openai-codex</pre>
-        </div>
+        <p class="effect">O plugin está no <a href="#codex-plugin">manifesto</a> (opcional); aqui fica o uso.</p>
         <div class="note warn">
           Tem instalação nativa em Windows, mas <strong>valida CLI, permissões e sandbox num projeto
           secundário</strong> antes de lhe permitires execução autónoma. Se falhar, aplica o fix
@@ -1352,14 +1048,14 @@ $sorted = $sizes | Sort-Object
     <section id="verificar">
       <h2><svg class="sec-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>Verificar tudo</h2>
       <p class="lead">Depois de instalar, reinicia o Claude Code e confirma que cada peça responde.
-        Verificação que não corre vale zero — os comandos abaixo são PowerShell.</p>
+        Verificação que não corre vale zero — o primeiro comando é bash, os outros PowerShell.</p>
       <ol class="steps">
         <li>
-          <h4>Subagentes com os modelos certos</h4>
-          <div class="codeblock"><button class="copy">Copiar</button><pre>Select-String -Path "$env:USERPROFILE\.claude\agents\*.md" -Pattern '^model:|^tools:'</pre></div>
-          <code class="inl">architect: fable</code>, <code class="inl">reviewer: opus</code>, e o
-          <code class="inl">tools:</code> do <code class="inl">reviewer</code> <strong>sem</strong>
-          <code class="inl">Bash</code>. Confirma também em <code class="inl">/agents</code>.
+          <h4>Tudo o que o manifesto pede</h4>
+          <div class="codeblock" data-raw><button class="copy">Copiar</button><pre>tmp="$(mktemp -d)" && curl -fsSL https://skills.criativatek.com/install/check.mjs -o "$tmp/check.mjs" && node "$tmp/check.mjs"</pre></div>
+          Só lê. Subagentes, bloco do <code class="inl">CLAUDE.md</code>, hook, plugins, skills e MCP, em
+          cada perfil (<code class="inl">~/.claude</code> e Orca). Deve dizer <code class="inl">Nada a fazer.</code>
+          em todos. Em Windows, na ferramenta Bash (Git Bash).
         </li>
         <li>
           <h4>Nenhum segredo em claro</h4>
@@ -1373,18 +1069,6 @@ $sorted = $sizes | Sort-Object
           minutos por causa dos <code class="inl">.jsonl</code> de sessão.
           Tokens fine-grained começam por <code class="inl">github_pat_</code>, não
           <code class="inl">ghp_</code>: procura os dois.
-        </li>
-        <li>
-          <h4>MCP ligado</h4>
-          <div class="codeblock"><button class="copy">Copiar</button><pre>claude mcp list</pre></div>
-          Cada servidor com <code class="inl">✓ Connected</code>. Numa máquina só com a secção A feita,
-          isto deve ser <strong>uma linha</strong>: o Context7.
-        </li>
-        <li>
-          <h4>Skills instaladas</h4>
-          <div class="codeblock"><button class="copy">Copiar</button><pre>npx skills list</pre></div>
-          Confirma o registo, não só as pastas — remover uma skill apagando a pasta pode deixar a entrada
-          no <code class="inl">skills-lock.json</code>.
         </li>
         <li>
           <h4>Segredos no histórico do Git</h4>

@@ -1,6 +1,58 @@
 import './style.css'
 import { fold, indexText, toTerms, bodyMatches, scoreName, compareByScore } from './search.js'
 import { initProfilePicker } from './profiles.js'
+import setup from '../public/setup.json'
+
+// ---------- Manifesto ----------
+// As secções A e B são geradas do setup.json, o mesmo que o Claude lê no pedido único.
+// Uma fonte: mudar o que um PC deve ter é mudar o manifesto, não o HTML. Corre antes de
+// tudo o resto para os botões de copiar, a pesquisa e o catálogo verem estes cartões.
+
+var LEVEL_TAGS = { required: ['req', 'obrigatório'], recommended: ['rec', 'recomendado'], optional: ['opt', 'opcional'] }
+
+function codeBlock (text) {
+  return '<div class="codeblock"><button class="copy">Copiar</button><pre>' + escapeHtml(text) + '</pre></div>'
+}
+
+function setupCard (item) {
+  var tag = LEVEL_TAGS[item.level]
+  var html = '<div class="card" id="' + escapeAttribute(item.id) + '">' +
+    '<h3>' + escapeHtml(item.title) + ' <span class="tag ' + tag[0] + '">' + tag[1] + '</span>' +
+    (item.when ? ' <span class="tag">' + escapeHtml(item.when) + '</span>' : '') + '</h3>' +
+    '<p class="desc">' + escapeHtml(item.why) + '</p>'
+
+  if (item.skills) {
+    html += '<details><summary>' + item.skills.length + ' skills</summary>' +
+      codeBlock(item.skills.map(function (skill) { return skill.install }).join('\n')) + '</details>'
+  } else if (item.overrides) {
+    var names = Object.keys(item.overrides)
+    html += '<p class="effect">' + escapeHtml(item.install.macos) + '</p>' +
+      '<details><summary>' + names.length + ' entradas</summary><pre>' +
+      escapeHtml(names.map(function (name) { return name + ': ' + item.overrides[name] }).join('\n')) + '</pre></details>'
+  } else if (item.install.macos === item.install.windows) {
+    html += codeBlock(item.install.macos)
+  } else {
+    html += '<p class="effect">macOS</p>' + codeBlock(item.install.macos) +
+      '<p class="effect">Windows</p>' + codeBlock(item.install.windows)
+  }
+
+  ;(item.secrets || []).forEach(function (secret) {
+    html += '<div class="note warn"><strong>Segredo:</strong> ' + escapeHtml(secret) + '</div>'
+  })
+  html += '<p class="effect">Verificar: <code class="inl">' + escapeHtml(item.verify) + '</code></p>'
+  return html + '</div>'
+}
+
+document.querySelectorAll('.setup-items').forEach(function (container) {
+  var scopes = container.getAttribute('data-scope') === 'project' ? ['project'] : ['profile', 'machine']
+  container.innerHTML = setup.items
+    .filter(function (item) { return scopes.includes(item.scope) })
+    .map(setupCard).join('')
+})
+
+var skillsCount = document.getElementById('statSkills')
+var skillsItem = setup.items.find(function (item) { return item.id === 'skills' })
+if (skillsCount && skillsItem) skillsCount.setAttribute('data-count', skillsItem.skills.length)
 
 var reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches
 

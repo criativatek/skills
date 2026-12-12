@@ -1,5 +1,29 @@
 # Changelog
 
+## 2.8.0 — 2026-12-12
+- **O site passa a ser o manual que o Claude aplica sozinho.** Um pedido — «Lê
+  https://skills.criativatek.com/setup.md e ajusta este computador» — e o Claude compara o PC com o
+  manifesto, mostra o plano, pede confirmação, faz cópia de segurança e instala só o que falta, em
+  `~/.claude` e em cada perfil do Orca, macOS ou Windows. Correr outra vez não muda nada.
+- **`setup.json`: o manifesto.** Agentes, bloco do `CLAUDE.md`, effort e env, hook de retoma (os quatro
+  via `profile.sh`), plugins, Context7 (único MCP de âmbito user), gstack, skills, skills em conflito,
+  `skillOverrides` e os MCP de projecto (nunca de âmbito user; o GitHub guarda `${GITHUB_TOKEN}` literal,
+  o token fica no sistema). Cada entrada diz como se verifica e o comando para macOS e Windows.
+- **Skills vêm do lock do `npx skills`** (`~/.agents/.skill-lock.json`), só as instaladas em
+  `~/.claude/skills`: o lock guarda skills removidas, e copiá-lo tal como está reinstalava
+  `subagent-driven-development` e `dispatching-parallel-agents`, que contradizem os perfis. As escondidas
+  vêm de `skillOverrides`. `node scripts/sync-setup-skills.mjs` regenera as duas listas a partir deste PC.
+- **`install/check.mjs`: a comparação, só leitura.** Por perfil: o que falta, o que precisa do sim da
+  pessoa (skill em conflito, override diferente, MCP de projecto em âmbito user) e o MCP pessoal que fica.
+  Nunca imprime valores de `settings.json` nem de `.claude.json`. O que é da máquina (skills, gstack)
+  só se verifica no global: no Orca, `skills`, `agents`, `hooks` e `plugins` são links para lá;
+  `settings.json` e `.claude.json` são cópias, e é aí que um perfil fica para trás.
+- **As secções A e B do `index.html` passam a ser geradas do manifesto** — uma fonte. Saem os blocos à
+  mão de Context7, skills globais, gstack, Caveman, Ponytail, Motion, Laravel Boost, MySQL, GitHub,
+  Sentry e skills de stack. Task Observer (não está no lock nem instalado), GBrain, CodeBurn e Browser
+  Harness passam para a secção C. «Verificar tudo» corre o `check.mjs`.
+- Graphify fica fora do manifesto: não foi usado em 30 dias.
+
 ## 2.7.2 — 2026-12-12
 - **Correcção: o backup de `settings.json` perdia a cópia de antes do instalador.** O
   `settings.json.bak-perfil` era reescrito em cada corrida e os `.bak-<data>` antigos apagados. Agora

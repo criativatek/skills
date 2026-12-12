@@ -1,0 +1,823 @@
+{
+  "schema": 1,
+  "version": "1.0.0",
+  "instructions": "https://skills.criativatek.com/setup.md",
+  "check": "https://skills.criativatek.com/install/check.mjs",
+  "profiles": {
+    "about": "Um PC pode ter vários perfis do Claude Code. O global e cada perfil do Orca têm settings.json e .claude.json próprios (cópias): é aí que um perfil fica para trás. skills, agents, hooks, plugins e commands do perfil do Orca são links para o global.",
+    "global": {
+      "macos": "~/.claude",
+      "windows": "%USERPROFILE%\\.claude",
+      "mcpFile": "~/.claude.json"
+    },
+    "orca": {
+      "macos": "~/Library/Application Support/orca/claude-profiles/*/home",
+      "windows": "%APPDATA%\\orca\\claude-profiles\\*\\home",
+      "linux": "~/.config/orca/claude-profiles/*/home",
+      "mcpFile": "<perfil>/.claude.json",
+      "runAs": "CLAUDE_CONFIG_DIR=<perfil> antes do comando (claude plugin, claude mcp)"
+    }
+  },
+  "levels": {
+    "required": "falta = há trabalho a fazer",
+    "recommended": "falta = há trabalho a fazer",
+    "optional": "só se diz que não está; não se instala sem a pessoa pedir"
+  },
+  "scopes": {
+    "profile": "verifica-se e instala-se em cada perfil (global e Orca)",
+    "machine": "uma vez, no global; o Orca vê-o pelos links",
+    "project": "nunca na preparação do PC; só dentro do projecto, quando a pessoa pede"
+  },
+  "items": [
+    {
+      "id": "node",
+      "title": "Node.js 20+",
+      "kind": "requirement",
+      "scope": "machine",
+      "level": "required",
+      "why": "O instalador, o hook de retoma, o npx e metade dos MCP correm em node.",
+      "checks": [
+        {
+          "type": "node",
+          "min": "20.0.0"
+        }
+      ],
+      "verify": "node --version",
+      "install": {
+        "macos": "brew install node",
+        "windows": "winget install OpenJS.NodeJS.LTS"
+      }
+    },
+    {
+      "id": "agentes",
+      "title": "Subagentes do perfil de orquestração",
+      "kind": "agents",
+      "scope": "profile",
+      "level": "required",
+      "why": "Explore, implementer, architect e reviewer, cada um com o modelo e o orçamento de saída do perfil. Conteúdo em /profiles/*.json.",
+      "checks": [
+        {
+          "type": "profileVersion",
+          "min": "1.2.0"
+        },
+        {
+          "type": "file",
+          "path": "agents/Explore.md"
+        },
+        {
+          "type": "file",
+          "path": "agents/implementer.md"
+        },
+        {
+          "type": "file",
+          "path": "agents/architect.md"
+        },
+        {
+          "type": "file",
+          "path": "agents/reviewer.md"
+        }
+      ],
+      "verify": "<perfil>/profile-state.json → current.version ≥ 1.2.0 e os 4 ficheiros em <perfil>/agents/",
+      "install": {
+        "via": "profile.sh",
+        "macos": "curl -fsSL https://skills.criativatek.com/install/profile.sh | bash -s -- --profile <perfil>",
+        "windows": "curl -fsSL https://skills.criativatek.com/install/profile.sh | bash -s -- --profile <perfil>   # na ferramenta Bash (Git Bash)"
+      }
+    },
+    {
+      "id": "claudemd-bloco",
+      "title": "Bloco do perfil no CLAUDE.md",
+      "kind": "claudemd",
+      "scope": "profile",
+      "level": "required",
+      "why": "Diz quando delegar e as regras de trabalho. Só o bloco entre marcadores é do instalador; o resto do ficheiro é da pessoa. No Orca, um CLAUDE.md que só importa o global já o tem.",
+      "checks": [
+        {
+          "type": "claudemdBlock"
+        }
+      ],
+      "verify": "<perfil>/CLAUDE.md tem <!-- perfil:início --> ou é só @~/.claude/CLAUDE.md (Orca)",
+      "install": {
+        "via": "profile.sh",
+        "macos": "curl -fsSL https://skills.criativatek.com/install/profile.sh | bash -s -- --profile <perfil>",
+        "windows": "curl -fsSL https://skills.criativatek.com/install/profile.sh | bash -s -- --profile <perfil>   # na ferramenta Bash (Git Bash)"
+      }
+    },
+    {
+      "id": "settings-perfil",
+      "title": "Effort e auto-compactação",
+      "kind": "settings",
+      "scope": "profile",
+      "level": "required",
+      "why": "modelSettings.<modelo>.effortLevel do perfil e env.CLAUDE_AUTOCOMPACT_PCT_OVERRIDE (25). Um valor escolhido à mão fica.",
+      "checks": [
+        {
+          "type": "effort"
+        },
+        {
+          "type": "setting",
+          "path": "env.CLAUDE_AUTOCOMPACT_PCT_OVERRIDE"
+        }
+      ],
+      "verify": "<perfil>/settings.json tem modelSettings.*.effortLevel e env.CLAUDE_AUTOCOMPACT_PCT_OVERRIDE",
+      "install": {
+        "via": "profile.sh",
+        "macos": "curl -fsSL https://skills.criativatek.com/install/profile.sh | bash -s -- --profile <perfil>",
+        "windows": "curl -fsSL https://skills.criativatek.com/install/profile.sh | bash -s -- --profile <perfil>   # na ferramenta Bash (Git Bash)"
+      }
+    },
+    {
+      "id": "hook-retoma",
+      "title": "Hook de retoma",
+      "kind": "hook",
+      "scope": "profile",
+      "level": "required",
+      "why": "Depois de 1 h parada, bloqueia o primeiro prompt uma vez e propõe sessão nova com nota de passagem. Retomar depois da cache expirar foi ~16% do gasto em 2026-12.",
+      "checks": [
+        {
+          "type": "file",
+          "path": "hooks/resume-guard.mjs"
+        },
+        {
+          "type": "hook",
+          "event": "UserPromptSubmit",
+          "contains": "resume-guard.mjs"
+        }
+      ],
+      "verify": "<perfil>/settings.json → hooks.UserPromptSubmit com resume-guard.mjs, e <perfil>/hooks/resume-guard.mjs",
+      "install": {
+        "via": "profile.sh",
+        "macos": "curl -fsSL https://skills.criativatek.com/install/profile.sh | bash -s -- --profile <perfil>",
+        "windows": "curl -fsSL https://skills.criativatek.com/install/profile.sh | bash -s -- --profile <perfil>   # na ferramenta Bash (Git Bash)"
+      }
+    },
+    {
+      "id": "ponytail",
+      "title": "Ponytail",
+      "kind": "plugin",
+      "scope": "profile",
+      "level": "recommended",
+      "why": "Força a solução mais simples que funciona. Mexe no que é construído, que é onde está o custo.",
+      "checks": [
+        {
+          "type": "plugin",
+          "id": "ponytail@ponytail"
+        }
+      ],
+      "verify": "<perfil>/settings.json → enabledPlugins[\"ponytail@ponytail\"] = true",
+      "install": {
+        "macos": "claude plugin marketplace add DietrichGebert/ponytail && claude plugin install ponytail@ponytail",
+        "windows": "claude plugin marketplace add DietrichGebert/ponytail; claude plugin install ponytail@ponytail"
+      }
+    },
+    {
+      "id": "caveman",
+      "title": "Caveman",
+      "kind": "plugin",
+      "scope": "profile",
+      "level": "optional",
+      "why": "Respostas comprimidas. O output foi fracção de por cento do total numa sessão medida: é estilo, não poupança.",
+      "checks": [
+        {
+          "type": "plugin",
+          "id": "caveman@caveman"
+        }
+      ],
+      "verify": "<perfil>/settings.json → enabledPlugins[\"caveman@caveman\"] = true",
+      "install": {
+        "macos": "claude plugin marketplace add JuliusBrussee/caveman && claude plugin install caveman@caveman",
+        "windows": "claude plugin marketplace add JuliusBrussee/caveman; claude plugin install caveman@caveman"
+      }
+    },
+    {
+      "id": "codex-plugin",
+      "title": "Codex — resgate",
+      "kind": "plugin",
+      "scope": "profile",
+      "level": "optional",
+      "why": "Segunda família de modelos para quando o Claude falha 2× na mesma tarefa. Precisa do Codex CLI autenticado (codex login) — a sessão é da pessoa.",
+      "checks": [
+        {
+          "type": "plugin",
+          "id": "codex@openai-codex"
+        }
+      ],
+      "verify": "<perfil>/settings.json → enabledPlugins[\"codex@openai-codex\"] = true",
+      "install": {
+        "macos": "claude plugin marketplace add openai/codex-plugin-cc && claude plugin install codex@openai-codex",
+        "windows": "claude plugin marketplace add openai/codex-plugin-cc; claude plugin install codex@openai-codex"
+      }
+    },
+    {
+      "id": "context7",
+      "title": "Context7",
+      "kind": "mcp",
+      "scope": "profile",
+      "mcpScope": "user",
+      "level": "recommended",
+      "why": "Docs actuais de qualquer biblioteca. O único MCP de âmbito user: serve em todos os projectos e não tem credenciais.",
+      "checks": [
+        {
+          "type": "mcp",
+          "name": "context7"
+        }
+      ],
+      "verify": "claude mcp get context7 (em cada perfil)",
+      "install": {
+        "macos": "claude mcp add --transport http context7 https://mcp.context7.com/mcp -s user",
+        "windows": "claude mcp add --transport http context7 https://mcp.context7.com/mcp -s user"
+      }
+    },
+    {
+      "id": "gstack",
+      "title": "gstack",
+      "kind": "skills",
+      "scope": "machine",
+      "level": "recommended",
+      "why": "~55 skills de um só repositório: browser headless, ship/deploy, revisão de planos. Código de terceiros com as permissões do agente.",
+      "checks": [
+        {
+          "type": "file",
+          "path": "skills/gstack/SKILL.md"
+        }
+      ],
+      "verify": "~/.claude/skills/gstack/SKILL.md existe",
+      "install": {
+        "macos": "git clone --single-branch --depth 1 https://github.com/garrytan/gstack.git ~/.claude/skills/gstack && cd ~/.claude/skills/gstack && ./setup",
+        "windows": "git clone --single-branch --depth 1 https://github.com/garrytan/gstack.git ~/.claude/skills/gstack && cd ~/.claude/skills/gstack && ./setup   # na ferramenta Bash (Git Bash)"
+      }
+    },
+    {
+      "id": "skills",
+      "title": "Skills de terceiros",
+      "kind": "skills",
+      "scope": "machine",
+      "level": "recommended",
+      "why": "Gerado de ~/.agents/.skill-lock.json (npx skills): só as que estão instaladas. As que se escondem estão em skill-overrides.",
+      "verify": "npx skills list -g",
+      "install": {
+        "macos": "uma linha por skill em falta: o campo install de cada uma",
+        "windows": "uma linha por skill em falta: o campo install de cada uma"
+      },
+      "skills": [
+        {
+          "name": "ad-creative",
+          "source": "coreyhaines31/marketingskills",
+          "install": "npx skills add https://github.com/coreyhaines31/marketingskills --skill ad-creative -g"
+        },
+        {
+          "name": "adapt",
+          "source": "pbakaus/impeccable",
+          "install": "npx skills add https://github.com/pbakaus/impeccable --skill adapt -g"
+        },
+        {
+          "name": "ads",
+          "source": "coreyhaines31/marketingskills",
+          "install": "npx skills add https://github.com/coreyhaines31/marketingskills --skill ads -g"
+        },
+        {
+          "name": "animate",
+          "source": "pbakaus/impeccable",
+          "install": "npx skills add https://github.com/pbakaus/impeccable --skill animate -g"
+        },
+        {
+          "name": "arrange",
+          "source": "pbakaus/impeccable",
+          "install": "npx skills add https://github.com/pbakaus/impeccable --skill arrange -g"
+        },
+        {
+          "name": "audit",
+          "source": "pbakaus/impeccable",
+          "install": "npx skills add https://github.com/pbakaus/impeccable --skill audit -g"
+        },
+        {
+          "name": "bolder",
+          "source": "pbakaus/impeccable",
+          "install": "npx skills add https://github.com/pbakaus/impeccable --skill bolder -g"
+        },
+        {
+          "name": "brainstorming",
+          "source": "obra/superpowers",
+          "install": "npx skills add https://github.com/obra/superpowers --skill brainstorming -g"
+        },
+        {
+          "name": "canvas-design",
+          "source": "anthropics/skills",
+          "install": "npx skills add https://github.com/anthropics/skills --skill canvas-design -g"
+        },
+        {
+          "name": "cavecrew",
+          "source": "juliusbrussee/caveman",
+          "install": "npx skills add https://github.com/juliusbrussee/caveman --skill cavecrew -g"
+        },
+        {
+          "name": "caveman",
+          "source": "juliusbrussee/caveman",
+          "install": "npx skills add https://github.com/juliusbrussee/caveman --skill caveman -g"
+        },
+        {
+          "name": "caveman-commit",
+          "source": "juliusbrussee/caveman",
+          "install": "npx skills add https://github.com/juliusbrussee/caveman --skill caveman-commit -g"
+        },
+        {
+          "name": "caveman-compress",
+          "source": "juliusbrussee/caveman",
+          "install": "npx skills add https://github.com/juliusbrussee/caveman --skill caveman-compress -g"
+        },
+        {
+          "name": "caveman-help",
+          "source": "juliusbrussee/caveman",
+          "install": "npx skills add https://github.com/juliusbrussee/caveman --skill caveman-help -g"
+        },
+        {
+          "name": "caveman-review",
+          "source": "juliusbrussee/caveman",
+          "install": "npx skills add https://github.com/juliusbrussee/caveman --skill caveman-review -g"
+        },
+        {
+          "name": "caveman-stats",
+          "source": "juliusbrussee/caveman",
+          "install": "npx skills add https://github.com/juliusbrussee/caveman --skill caveman-stats -g"
+        },
+        {
+          "name": "clarify",
+          "source": "pbakaus/impeccable",
+          "install": "npx skills add https://github.com/pbakaus/impeccable --skill clarify -g"
+        },
+        {
+          "name": "colorize",
+          "source": "pbakaus/impeccable",
+          "install": "npx skills add https://github.com/pbakaus/impeccable --skill colorize -g"
+        },
+        {
+          "name": "content-strategy",
+          "source": "coreyhaines31/marketingskills",
+          "install": "npx skills add https://github.com/coreyhaines31/marketingskills --skill content-strategy -g"
+        },
+        {
+          "name": "critique",
+          "source": "pbakaus/impeccable",
+          "install": "npx skills add https://github.com/pbakaus/impeccable --skill critique -g"
+        },
+        {
+          "name": "delight",
+          "source": "pbakaus/impeccable",
+          "install": "npx skills add https://github.com/pbakaus/impeccable --skill delight -g"
+        },
+        {
+          "name": "distill",
+          "source": "pbakaus/impeccable",
+          "install": "npx skills add https://github.com/pbakaus/impeccable --skill distill -g"
+        },
+        {
+          "name": "emil-design-eng",
+          "source": "emilkowalski/skill",
+          "install": "npx skills add https://github.com/emilkowalski/skill --skill emil-design-eng -g"
+        },
+        {
+          "name": "executing-plans",
+          "source": "obra/superpowers",
+          "install": "npx skills add https://github.com/obra/superpowers --skill executing-plans -g"
+        },
+        {
+          "name": "extract",
+          "source": "pbakaus/impeccable",
+          "install": "npx skills add https://github.com/pbakaus/impeccable --skill extract -g"
+        },
+        {
+          "name": "extract-design-system",
+          "source": "arvindrk/extract-design-system",
+          "install": "npx skills add https://github.com/arvindrk/extract-design-system --skill extract-design-system -g"
+        },
+        {
+          "name": "find-skills",
+          "source": "vercel-labs/skills",
+          "install": "npx skills add https://github.com/vercel-labs/skills --skill find-skills -g"
+        },
+        {
+          "name": "finishing-a-development-branch",
+          "source": "obra/superpowers",
+          "install": "npx skills add https://github.com/obra/superpowers --skill finishing-a-development-branch -g"
+        },
+        {
+          "name": "frontend-design",
+          "source": "pbakaus/impeccable",
+          "install": "npx skills add https://github.com/pbakaus/impeccable --skill frontend-design -g"
+        },
+        {
+          "name": "git-commit",
+          "source": "github/awesome-copilot",
+          "install": "npx skills add https://github.com/github/awesome-copilot --skill git-commit -g"
+        },
+        {
+          "name": "google-ads-api-account-diagnostics",
+          "source": "google/skills",
+          "install": "npx skills add https://github.com/google/skills --skill google-ads-api-account-diagnostics -g"
+        },
+        {
+          "name": "harden",
+          "source": "pbakaus/impeccable",
+          "install": "npx skills add https://github.com/pbakaus/impeccable --skill harden -g"
+        },
+        {
+          "name": "laravel-specialist",
+          "source": "jeffallan/claude-skills",
+          "install": "npx skills add https://github.com/jeffallan/claude-skills --skill laravel-specialist -g"
+        },
+        {
+          "name": "mermaid-diagrams",
+          "source": "softaworks/agent-toolkit",
+          "install": "npx skills add https://github.com/softaworks/agent-toolkit --skill mermaid-diagrams -g"
+        },
+        {
+          "name": "normalize",
+          "source": "pbakaus/impeccable",
+          "install": "npx skills add https://github.com/pbakaus/impeccable --skill normalize -g"
+        },
+        {
+          "name": "onboard",
+          "source": "pbakaus/impeccable",
+          "install": "npx skills add https://github.com/pbakaus/impeccable --skill onboard -g"
+        },
+        {
+          "name": "optimize",
+          "source": "pbakaus/impeccable",
+          "install": "npx skills add https://github.com/pbakaus/impeccable --skill optimize -g"
+        },
+        {
+          "name": "overdrive",
+          "source": "pbakaus/impeccable",
+          "install": "npx skills add https://github.com/pbakaus/impeccable --skill overdrive -g"
+        },
+        {
+          "name": "php-pro",
+          "source": "jeffallan/claude-skills",
+          "install": "npx skills add https://github.com/jeffallan/claude-skills --skill php-pro -g"
+        },
+        {
+          "name": "playwright-automation-fill-in-form",
+          "source": "github/awesome-copilot",
+          "install": "npx skills add https://github.com/github/awesome-copilot --skill playwright-automation-fill-in-form -g"
+        },
+        {
+          "name": "playwright-best-practices",
+          "source": "currents-dev/playwright-best-practices-skill",
+          "install": "npx skills add https://github.com/currents-dev/playwright-best-practices-skill --skill playwright-best-practices -g"
+        },
+        {
+          "name": "playwright-cli",
+          "source": "microsoft/playwright-cli",
+          "install": "npx skills add https://github.com/microsoft/playwright-cli --skill playwright-cli -g"
+        },
+        {
+          "name": "playwright-explore-website",
+          "source": "github/awesome-copilot",
+          "install": "npx skills add https://github.com/github/awesome-copilot --skill playwright-explore-website -g"
+        },
+        {
+          "name": "polish",
+          "source": "pbakaus/impeccable",
+          "install": "npx skills add https://github.com/pbakaus/impeccable --skill polish -g"
+        },
+        {
+          "name": "quieter",
+          "source": "pbakaus/impeccable",
+          "install": "npx skills add https://github.com/pbakaus/impeccable --skill quieter -g"
+        },
+        {
+          "name": "receiving-code-review",
+          "source": "obra/superpowers",
+          "install": "npx skills add https://github.com/obra/superpowers --skill receiving-code-review -g"
+        },
+        {
+          "name": "redesign-existing-projects",
+          "source": "Leonxlnx/taste-skill",
+          "install": "npx skills add https://github.com/Leonxlnx/taste-skill --skill redesign-existing-projects -g"
+        },
+        {
+          "name": "refactor",
+          "source": "github/awesome-copilot",
+          "install": "npx skills add https://github.com/github/awesome-copilot --skill refactor -g"
+        },
+        {
+          "name": "requesting-code-review",
+          "source": "obra/superpowers",
+          "install": "npx skills add https://github.com/obra/superpowers --skill requesting-code-review -g"
+        },
+        {
+          "name": "seo-audit",
+          "source": "coreyhaines31/marketingskills",
+          "install": "npx skills add https://github.com/coreyhaines31/marketingskills --skill seo-audit -g"
+        },
+        {
+          "name": "shannon",
+          "source": "unicodeveloper/shannon",
+          "install": "npx skills add https://github.com/unicodeveloper/shannon --skill shannon -g"
+        },
+        {
+          "name": "skill-creator",
+          "source": "anthropics/skills",
+          "install": "npx skills add https://github.com/anthropics/skills --skill skill-creator -g"
+        },
+        {
+          "name": "social",
+          "source": "coreyhaines31/marketingskills",
+          "install": "npx skills add https://github.com/coreyhaines31/marketingskills --skill social -g"
+        },
+        {
+          "name": "sql-optimization-patterns",
+          "source": "wshobson/agents",
+          "install": "npx skills add https://github.com/wshobson/agents --skill sql-optimization-patterns -g"
+        },
+        {
+          "name": "systematic-debugging",
+          "source": "obra/superpowers",
+          "install": "npx skills add https://github.com/obra/superpowers --skill systematic-debugging -g"
+        },
+        {
+          "name": "teach-impeccable",
+          "source": "pbakaus/impeccable",
+          "install": "npx skills add https://github.com/pbakaus/impeccable --skill teach-impeccable -g"
+        },
+        {
+          "name": "test-driven-development",
+          "source": "obra/superpowers",
+          "install": "npx skills add https://github.com/obra/superpowers --skill test-driven-development -g"
+        },
+        {
+          "name": "typeset",
+          "source": "pbakaus/impeccable",
+          "install": "npx skills add https://github.com/pbakaus/impeccable --skill typeset -g"
+        },
+        {
+          "name": "using-git-worktrees",
+          "source": "obra/superpowers",
+          "install": "npx skills add https://github.com/obra/superpowers --skill using-git-worktrees -g"
+        },
+        {
+          "name": "using-superpowers",
+          "source": "obra/superpowers",
+          "install": "npx skills add https://github.com/obra/superpowers --skill using-superpowers -g"
+        },
+        {
+          "name": "verification-before-completion",
+          "source": "obra/superpowers",
+          "install": "npx skills add https://github.com/obra/superpowers --skill verification-before-completion -g"
+        },
+        {
+          "name": "webapp-testing",
+          "source": "anthropics/skills",
+          "install": "npx skills add https://github.com/anthropics/skills --skill webapp-testing -g"
+        },
+        {
+          "name": "writing-plans",
+          "source": "obra/superpowers",
+          "install": "npx skills add https://github.com/obra/superpowers --skill writing-plans -g"
+        },
+        {
+          "name": "writing-skills",
+          "source": "obra/superpowers",
+          "install": "npx skills add https://github.com/obra/superpowers --skill writing-skills -g"
+        }
+      ]
+    },
+    {
+      "id": "skills-em-conflito",
+      "title": "Skills que contradizem os perfis",
+      "kind": "skills",
+      "scope": "machine",
+      "level": "required",
+      "why": "Empurram para delegar por sistema ou para output completo, contra os orçamentos dos subagentes. Uma das instruções perde e não se controla qual.",
+      "checks": [
+        {
+          "type": "skillAbsent",
+          "name": "full-output-enforcement"
+        },
+        {
+          "type": "skillAbsent",
+          "name": "subagent-driven-development"
+        },
+        {
+          "type": "skillAbsent",
+          "name": "dispatching-parallel-agents"
+        }
+      ],
+      "verify": "nenhuma destas pastas em ~/.claude/skills/",
+      "install": {
+        "macos": "npx skills remove <nome> -g   # só com o sim da pessoa",
+        "windows": "npx skills remove <nome> -g   # só com o sim da pessoa"
+      }
+    },
+    {
+      "id": "skill-overrides",
+      "title": "Skills escondidas",
+      "kind": "settings",
+      "scope": "profile",
+      "level": "recommended",
+      "why": "skillOverrides do settings.json: off, user-invocable-only (só por /nome) ou name-only. Cada skill visível custa nome e descrição em todas as sessões.",
+      "verify": "<perfil>/settings.json → skillOverrides tem cada entrada com o mesmo valor",
+      "install": {
+        "macos": "juntar as entradas em falta a skillOverrides do <perfil>/settings.json (JSON.parse/stringify em node, depois da cópia de segurança); nunca apagar as que lá estão",
+        "windows": "juntar as entradas em falta a skillOverrides do <perfil>/settings.json (JSON.parse/stringify em node, depois da cópia de segurança); nunca apagar as que lá estão"
+      },
+      "overrides": {
+        "_gstack-command": "off",
+        "adapt": "user-invocable-only",
+        "animate": "user-invocable-only",
+        "arrange": "user-invocable-only",
+        "autoplan": "user-invocable-only",
+        "banana": "off",
+        "benchmark": "user-invocable-only",
+        "benchmark-models": "user-invocable-only",
+        "bolder": "user-invocable-only",
+        "brainstorming": "name-only",
+        "brutalist-skill": "user-invocable-only",
+        "canary": "user-invocable-only",
+        "careful": "user-invocable-only",
+        "cavecrew": "off",
+        "caveman": "off",
+        "caveman-commit": "off",
+        "caveman-compress": "off",
+        "caveman-help": "off",
+        "caveman-review": "off",
+        "caveman-stats": "off",
+        "clarify": "user-invocable-only",
+        "colorize": "user-invocable-only",
+        "connect-chrome": "off",
+        "context-restore": "user-invocable-only",
+        "context-save": "user-invocable-only",
+        "delight": "user-invocable-only",
+        "design-consultation": "user-invocable-only",
+        "design-html": "user-invocable-only",
+        "design-review": "user-invocable-only",
+        "design-shotgun": "user-invocable-only",
+        "deslop-shared-libs": "user-invocable-only",
+        "devex-review": "user-invocable-only",
+        "diagram": "user-invocable-only",
+        "distill": "user-invocable-only",
+        "document-release": "user-invocable-only",
+        "emil-design-eng": "user-invocable-only",
+        "eval-plan": "user-invocable-only",
+        "executing-plans": "user-invocable-only",
+        "extract": "user-invocable-only",
+        "extract-design-system": "user-invocable-only",
+        "finishing-a-development-branch": "user-invocable-only",
+        "freeze": "user-invocable-only",
+        "git-commit": "user-invocable-only",
+        "graphify": "user-invocable-only",
+        "graphify-windows": "user-invocable-only",
+        "gstack": "user-invocable-only",
+        "gstack-upgrade": "user-invocable-only",
+        "guard": "user-invocable-only",
+        "harden": "user-invocable-only",
+        "health": "user-invocable-only",
+        "industrial-brutalist-ui": "user-invocable-only",
+        "investigate": "user-invocable-only",
+        "ios-clean": "off",
+        "ios-design-review": "off",
+        "ios-fix": "off",
+        "ios-qa": "off",
+        "ios-sync": "off",
+        "land-and-deploy": "user-invocable-only",
+        "landing-report": "user-invocable-only",
+        "laravel-specialist": "name-only",
+        "learn": "user-invocable-only",
+        "make-pdf": "user-invocable-only",
+        "mermaid-diagrams": "name-only",
+        "minimalist-skill": "user-invocable-only",
+        "minimalist-ui": "user-invocable-only",
+        "normalize": "user-invocable-only",
+        "office-hours": "user-invocable-only",
+        "onboard": "user-invocable-only",
+        "open-gstack-browser": "user-invocable-only",
+        "optimize": "user-invocable-only",
+        "orca-cli": "name-only",
+        "orca-computer-use": "name-only",
+        "orchestration": "user-invocable-only",
+        "overdrive": "user-invocable-only",
+        "pair-agent": "user-invocable-only",
+        "php-pro": "name-only",
+        "plan-ceo-review": "user-invocable-only",
+        "plan-design-review": "user-invocable-only",
+        "plan-devex-review": "user-invocable-only",
+        "plan-eng-review": "user-invocable-only",
+        "plan-tune": "user-invocable-only",
+        "playwright-automation-fill-in-form": "user-invocable-only",
+        "playwright-best-practices": "name-only",
+        "playwright-explore-website": "user-invocable-only",
+        "qa": "user-invocable-only",
+        "qa-only": "user-invocable-only",
+        "quieter": "user-invocable-only",
+        "receiving-code-review": "user-invocable-only",
+        "redesign-existing-projects": "user-invocable-only",
+        "refactor": "user-invocable-only",
+        "requesting-code-review": "user-invocable-only",
+        "retro": "user-invocable-only",
+        "review": "user-invocable-only",
+        "scrape": "user-invocable-only",
+        "setup-browser-cookies": "user-invocable-only",
+        "setup-deploy": "user-invocable-only",
+        "setup-gbrain": "off",
+        "shannon": "user-invocable-only",
+        "ship": "user-invocable-only",
+        "skillify": "user-invocable-only",
+        "spec": "user-invocable-only",
+        "sql-optimization-patterns": "name-only",
+        "sync-gbrain": "off",
+        "test-audit": "user-invocable-only",
+        "test-driven-development": "user-invocable-only",
+        "typeset": "user-invocable-only",
+        "ui-ux-pro-max": "user-invocable-only",
+        "unfreeze": "user-invocable-only",
+        "using-git-worktrees": "user-invocable-only",
+        "using-superpowers": "user-invocable-only",
+        "verification-before-completion": "name-only",
+        "webapp-testing": "off",
+        "writing-plans": "user-invocable-only",
+        "writing-skills": "user-invocable-only"
+      }
+    },
+    {
+      "id": "motion",
+      "title": "Motion",
+      "kind": "mcp",
+      "scope": "project",
+      "mcpScope": "project",
+      "level": "required",
+      "when": "projectos com UI animada",
+      "why": "generate-css-easing gera curvas linear() de mola que nenhuma pesquisa de docs produz. Remoto, sem token.",
+      "verify": "claude mcp get motion (na pasta do projecto)",
+      "install": {
+        "macos": "claude mcp add --transport http motion https://mcp.motion.dev -s project",
+        "windows": "claude mcp add --transport http motion https://mcp.motion.dev -s project"
+      }
+    },
+    {
+      "id": "laravel-boost",
+      "title": "Laravel Boost",
+      "kind": "mcp",
+      "scope": "project",
+      "mcpScope": "project",
+      "level": "recommended",
+      "when": "projectos Laravel",
+      "why": "Rotas, modelos, migrations e docs da versão exacta. Com ele, o Explore raramente é preciso num Laravel.",
+      "verify": "claude mcp get laravel-boost (na pasta do projecto)",
+      "install": {
+        "macos": "composer require laravel/boost --dev && php artisan boost:install",
+        "windows": "composer require laravel/boost --dev; php artisan boost:install"
+      }
+    },
+    {
+      "id": "mysql",
+      "title": "MySQL",
+      "kind": "mcp",
+      "scope": "project",
+      "mcpScope": "project",
+      "level": "recommended",
+      "when": "projectos com base de dados local",
+      "why": "Verificar contra dados reais antes de escrever código. BD local, nunca produção; o .mcp.json fica versionado.",
+      "secrets": [
+        "password da BD: pedir à pessoa; localmente é root sem password"
+      ],
+      "verify": "claude mcp get mysql (na pasta do projecto)",
+      "install": {
+        "macos": "claude mcp add mysql -s project -e MYSQL_HOST=127.0.0.1 -e MYSQL_PORT=3306 -e MYSQL_USER=root -e MYSQL_PASS= -e MYSQL_DB=<bd> -- npx -y @benborla29/mcp-server-mysql",
+        "windows": "claude mcp add mysql -s project -e MYSQL_HOST=127.0.0.1 -e MYSQL_PORT=3306 -e MYSQL_USER=root -e MYSQL_PASS= -e MYSQL_DB=<bd> -- npx -y @benborla29/mcp-server-mysql"
+      }
+    },
+    {
+      "id": "github",
+      "title": "GitHub",
+      "kind": "mcp",
+      "scope": "project",
+      "mcpScope": "project",
+      "level": "optional",
+      "when": "só onde se revêem PRs pelo agente",
+      "why": "Issues e PRs pelo agente. O ficheiro guarda ${GITHUB_TOKEN} literal, que o Claude Code expande ao arrancar: o token fica numa variável de ambiente do sistema, nunca no disco do projecto.",
+      "secrets": [
+        "GITHUB_TOKEN: a pessoa define-o como variável de ambiente do sistema; nunca se escreve, imprime ou pede para colar no chat"
+      ],
+      "verify": "claude mcp get github (na pasta do projecto)",
+      "install": {
+        "macos": "claude mcp add --transport http github https://api.githubcopilot.com/mcp/ -s project -H 'Authorization: Bearer ${GITHUB_TOKEN}'",
+        "windows": "claude mcp add --transport http github https://api.githubcopilot.com/mcp/ -s project -H 'Authorization: Bearer ${GITHUB_TOKEN}'"
+      }
+    },
+    {
+      "id": "sentry",
+      "title": "Sentry",
+      "kind": "mcp",
+      "scope": "project",
+      "mcpScope": "project",
+      "level": "optional",
+      "when": "só com produção monitorizada",
+      "why": "Erros de produção para diagnóstico. Autentica por OAuth no browser, sem token em ficheiro.",
+      "verify": "claude mcp get sentry (na pasta do projecto)",
+      "install": {
+        "macos": "claude mcp add --transport http sentry https://mcp.sentry.dev/mcp -s project",
+        "windows": "claude mcp add --transport http sentry https://mcp.sentry.dev/mcp -s project"
+      }
+    }
+  ]
+}
