@@ -11,7 +11,7 @@
 //
 // Node puro, sem dependências: corre igual em macOS, Linux e Windows.
 
-import { openSync, readSync, fstatSync, closeSync, readFileSync, writeFileSync, mkdirSync } from 'node:fs'
+import { openSync, readSync, fstatSync, closeSync, readFileSync, writeFileSync, mkdirSync, realpathSync } from 'node:fs'
 import { join } from 'node:path'
 import { tmpdir } from 'node:os'
 import { fileURLToPath } from 'node:url'
@@ -90,4 +90,14 @@ function main () {
   }
 }
 
-if (process.argv[1] === fileURLToPath(import.meta.url)) main()
+// Corre só quando chamado directamente. Compara caminhos reais: no macOS o mktemp -d dá
+// /var/folders/…, link para /private/var/…, e o Node só resolve o link em import.meta.url.
+function isEntryPoint () {
+  try {
+    return realpathSync(process.argv[1]) === realpathSync(fileURLToPath(import.meta.url))
+  } catch (error) {
+    return false
+  }
+}
+
+if (isEntryPoint()) main()
