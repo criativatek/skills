@@ -1,5 +1,20 @@
 # Changelog
 
+## 2.7.1 — 2026-12-12
+- **Correcção: o perfil do Orca não guardava estado.** O instalador saía de `install()` ao saltar o
+  `CLAUDE.md` que só importa o global, sem escrever `profile-state.json` nem `profile-resolved.json`;
+  o `--rollback` rebentava aí e o `profile.sh` saía com 1 em todos os PCs com Orca. Agora só salta o
+  `CLAUDE.md`.
+- `settings.json` com BOM passa a ler-se; inválido faz parar esse perfil antes de escrever o que quer
+  que seja, com mensagem clara, e o `profile.sh` continua para os outros e sai com 1 no fim.
+- O `--rollback` repõe as variáveis que o instalador mudou (o valor anterior fica no
+  `profile-state.json`) e tira o hook de retoma.
+- `CLAUDE_AUTOCOMPACT_PCT_OVERRIDE` só muda se faltar ou for o 50 antigo; um valor escolhido à mão fica.
+  Um hook de retoma noutro caminho é actualizado, e duplicados colapsam num.
+- Um só backup de `settings.json` por perfil (`settings.json.bak-perfil`), não um por corrida.
+- Mensagem do hook: o texto bloqueado não fica na caixa, aparece em «Original prompt» para copiar.
+  Verificado: `/clear` e outros comandos internos não disparam `UserPromptSubmit`.
+
 ## 2.7.0 — 2026-12-12
 - **Hook de retoma (`install/resume-guard.mjs`, Node puro, macOS e Windows).** Em UserPromptSubmit, se a
   última resposta do modelo tem mais de 1 h, bloqueia o primeiro prompt uma vez e propõe sessão nova com

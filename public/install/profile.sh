@@ -31,8 +31,12 @@ done
 # Um PC pode ter mais de um perfil do Claude Code: o global e os do Orca, que têm
 # settings.json próprio (cópia, não link). Instala em todos; a correr dentro do Orca,
 # o CLAUDE_CONFIG_DIR apontava só para o perfil do Orca.
+# Um perfil que falhe (ex.: settings.json estragado) não impede os outros; o código de
+# saída diz no fim que algum ficou por instalar.
+failed=0
+
 echo "== ~/.claude"
-env -u CLAUDE_CONFIG_DIR node "$workDirectory/apply.mjs" --base-url "$BASE_URL" "$@"
+env -u CLAUDE_CONFIG_DIR node "$workDirectory/apply.mjs" --base-url "$BASE_URL" "$@" || failed=1
 
 # Git Bash: o APPDATA vem com barras invertidas, que um glob lê como escapes.
 appData="${APPDATA:-}"
@@ -45,6 +49,11 @@ for orcaProfiles in "$appData/orca/claude-profiles" "$HOME/Library/Application S
     nativeHome="$home"
     if command -v cygpath > /dev/null 2>&1; then nativeHome="$(cygpath -w "$home")"; fi
     echo "== $nativeHome"
-    CLAUDE_CONFIG_DIR="$nativeHome" node "$workDirectory/apply.mjs" --base-url "$BASE_URL" "$@"
+    CLAUDE_CONFIG_DIR="$nativeHome" node "$workDirectory/apply.mjs" --base-url "$BASE_URL" "$@" || failed=1
   done
 done
+
+if [ "$failed" -ne 0 ]; then
+  echo "erro: pelo menos um perfil ficou por instalar — ver as mensagens acima" >&2
+  exit 1
+fi

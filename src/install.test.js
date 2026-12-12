@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { dirname, join } from 'node:path'
 
-import { applyManagedBlock, staleAgentFiles, applyMainEffort, applySessionSettings, importsGlobalClaudemd } from '../public/install/apply.mjs'
+import { applyManagedBlock, staleAgentFiles, applyMainEffort, applySessionSettings, revertSessionSettings, importsGlobalClaudemd } from '../public/install/apply.mjs'
 import { managedHeadings, resolveProfile, renderClaudemdBlock } from '../public/install/render.mjs'
 
 const here = dirname(fileURLToPath(import.meta.url))
@@ -156,14 +156,43 @@ test('sessão: env da base e hook de retoma entram no settings sem duplicar nem 
     hooks: { UserPromptSubmit: [{ hooks: [{ type: 'command', command: 'outro' }] }], Stop: [{ hooks: [] }] },
   }
   const once = applySessionSettings(settings, base.env, 'node "/x/hooks/resume-guard.mjs"')
-  assert.equal(once.env.CLAUDE_AUTOCOMPACT_PCT_OVERRIDE, '25')
-  assert.equal(once.env.MCP_TIMEOUT, '60000')
-  assert.equal(once.hooks.UserPromptSubmit.length, 2)
-  assert.ok(once.hooks.Stop)
-  const twice = applySessionSettings(once, base.env, 'node "/x/hooks/resume-guard.mjs"')
-  assert.equal(twice.hooks.UserPromptSubmit.length, 2, 'idempotente')
+  assert.equal(once.settings.env.CLAUDE_AUTOCOMPACT_PCT_OVERRIDE, '25')
+  assert.equal(once.settings.env.MCP_TIMEOUT, '60000')
+  assert.equal(once.settings.hooks.UserPromptSubmit.length, 2)
+  assert.ok(once.settings.hooks.Stop)
+  assert.deepEqual(once.changes, { env: { CLAUDE_AUTOCOMPACT_PCT_OVERRIDE: '50' }, hook: true })
+  const twice = applySessionSettings(once.settings, base.env, 'node "/x/hooks/resume-guard.mjs"')
+  assert.equal(twice.settings.hooks.UserPromptSubmit.length, 2, 'idempotente')
+  assert.deepEqual(twice.changes, { env: {}, hook: false })
   assert.equal(settings.env.CLAUDE_AUTOCOMPACT_PCT_OVERRIDE, '50', 'não muta o original')
-  assert.equal(applySessionSettings({}, {}, null).hooks, undefined, 'sem hook disponível não regista nada')
+  assert.equal(applySessionSettings({}, {}, null).settings.hooks, undefined, 'sem hook disponível não regista nada')
+})
+
+test('sessão: um valor escolhido pela pessoa fica; só falta ou o 50 antigo são trocados', function () {
+  assert.equal(applySessionSettings({ env: { CLAUDE_AUTOCOMPACT_PCT_OVERRIDE: '30' } }, base.env, null).settings.env.CLAUDE_AUTOCOMPACT_PCT_OVERRIDE, '30')
+  assert.equal(applySessionSettings({}, base.env, null).settings.env.CLAUDE_AUTOCOMPACT_PCT_OVERRIDE, '25')
+})
+
+test('sessão: hook noutro caminho é actualizado, e duplicados colapsam num', function () {
+  const settings = { hooks: { UserPromptSubmit: [
+    { hooks: [{ type: 'command', command: 'node "/velho/resume-guard.mjs"', timeout: 5 }, { type: 'command', command: 'outro' }] },
+    { hooks: [{ type: 'command', command: 'node "/outro-velho/resume-guard.mjs"' }] },
+  ] } }
+  const result = applySessionSettings(settings, {}, 'node "/novo/hooks/resume-guard.mjs"')
+  const commands = result.settings.hooks.UserPromptSubmit.flatMap(function (entry) { return entry.hooks.map(function (hook) { return hook.command }) })
+  assert.deepEqual(commands, ['node "/novo/hooks/resume-guard.mjs"', 'outro'])
+  assert.equal(result.changes.hook, false)
+})
+
+test('rollback: repõe o env anterior e tira o hook de retoma', function () {
+  const applied = applySessionSettings({ env: { CLAUDE_AUTOCOMPACT_PCT_OVERRIDE: '50' }, hooks: { UserPromptSubmit: [{ hooks: [{ command: 'outro' }] }] } }, base.env, 'node "/x/resume-guard.mjs"')
+  const reverted = revertSessionSettings(applied.settings, applied.changes)
+  assert.equal(reverted.env.CLAUDE_AUTOCOMPACT_PCT_OVERRIDE, '50')
+  assert.deepEqual(reverted.hooks.UserPromptSubmit, [{ hooks: [{ command: 'outro' }] }])
+  const fresh = applySessionSettings({}, base.env, 'node "/x/resume-guard.mjs"')
+  const freshReverted = revertSessionSettings(fresh.settings, fresh.changes)
+  assert.equal('CLAUDE_AUTOCOMPACT_PCT_OVERRIDE' in freshReverted.env, false)
+  assert.equal(freshReverted.hooks.UserPromptSubmit, undefined)
 })
 
 test('CLAUDE.md que só importa o global (perfil do Orca) não recebe o bloco', function () {

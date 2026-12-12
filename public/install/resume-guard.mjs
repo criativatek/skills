@@ -77,7 +77,7 @@ export function evaluate (input, environment, now, markerDirectory) {
   const size = last.contextTokens ? ` (~${Math.round(last.contextTokens / 1000)}k tokens)` : ''
   return `Sessão parada há ${hours} h: a cache expirou e continuar aqui reescreve o contexto todo${size}. ` +
     'Mais barato: /clear ou sessão nova, começando por uma nota de passagem (o que estava a fazer, o que falta). ' +
-    'Para continuar aqui à mesma, reenvia a mensagem.'
+    'Para continuar aqui à mesma, reenvia a mensagem — o texto não fica na caixa; copia-o do «Original prompt» abaixo.'
 }
 
 function main () {

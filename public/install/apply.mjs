@@ -39,7 +39,8 @@ const EFFORT_LEVELS = ['low', 'medium', 'high', 'xhigh']
 
 function readJsonFileIfExists (path) {
   if (!existsSync(path)) return null
-  return JSON.parse(readFileSync(path, 'utf8'))
+  // Um BOM (Notepad, PowerShell 5) rebenta o JSON.parse.
+  return JSON.parse(readFileSync(path, 'utf8').replace(/^\uFEFF/, ''))
 }
 
 // UTF-8 sem BOM e LF. Um BOM antes do `---` invalida o frontmatter em silêncio,
@@ -152,21 +153,85 @@ export function applyMainEffort (settings, mainEffort) {
   return Object.assign({}, settings, { modelSettings })
 }
 
+// Valores que o instalador pôs em versões anteriores e pode substituir. Qualquer outro
+// valor foi escolha de quem usa a máquina e fica.
+const REPLACEABLE_ENV_VALUES = { CLAUDE_AUTOCOMPACT_PCT_OVERRIDE: ['50'] }
+
+function isResumeGuardHook (hook) {
+  return String((hook && hook.command) || '').includes('resume-guard.mjs')
+}
+
 /**
- * Variáveis de ambiente da base (ex.: CLAUDE_AUTOCOMPACT_PCT_OVERRIDE) e o hook de retoma
- * em UserPromptSubmit. Idempotente: não duplica o hook. Devolve um objecto novo.
+ * Variáveis de ambiente da base e o hook de retoma em UserPromptSubmit.
+ * Devolve { settings, changes }: `changes.env` guarda o valor anterior de cada variável
+ * mudada (null = não existia) e `changes.hook` se o hook foi acrescentado — é o que o
+ * --rollback desfaz. Um hook já registado noutro caminho é actualizado, não duplicado.
  */
 export function applySessionSettings (settings, env, hookCommand) {
-  const result = Object.assign({}, settings, { env: Object.assign({}, settings.env, env) })
-  if (!hookCommand) return result
+  const nextEnv = Object.assign({}, settings.env)
+  const changes = { env: {}, hook: false }
 
-  const entries = ((settings.hooks && settings.hooks.UserPromptSubmit) || []).slice()
-  const present = entries.some(function (entry) {
-    return (entry.hooks || []).some(function (hook) { return String(hook.command || '').includes('resume-guard.mjs') })
-  })
-  if (!present) entries.push({ hooks: [{ type: 'command', command: hookCommand, timeout: 5 }] })
+  for (const [name, value] of Object.entries(env)) {
+    const current = nextEnv[name]
+    const replaceable = current === undefined || (REPLACEABLE_ENV_VALUES[name] || []).includes(String(current))
+    if (!replaceable || String(current) === String(value)) continue
+    changes.env[name] = current === undefined ? null : current
+    nextEnv[name] = value
+  }
+
+  const result = Object.assign({}, settings, { env: nextEnv })
+  if (!hookCommand) return { settings: result, changes }
+
+  let found = false
+  const entries = []
+  for (const entry of (settings.hooks && settings.hooks.UserPromptSubmit) || []) {
+    const kept = []
+    for (const hook of entry.hooks || []) {
+      if (!isResumeGuardHook(hook)) { kept.push(hook); continue }
+      if (found) continue
+      found = true
+      kept.push(Object.assign({}, hook, { command: hookCommand }))
+    }
+    if (kept.length > 0) entries.push(Object.assign({}, entry, { hooks: kept }))
+  }
+  if (!found) {
+    entries.push({ hooks: [{ type: 'command', command: hookCommand, timeout: 5 }] })
+    changes.hook = true
+  }
+
   result.hooks = Object.assign({}, settings.hooks, { UserPromptSubmit: entries })
+  return { settings: result, changes }
+}
+
+/** Desfaz o applySessionSettings: repõe as variáveis guardadas e tira o hook de retoma. */
+export function revertSessionSettings (settings, changes) {
+  const result = Object.assign({}, settings)
+
+  if (changes && changes.env) {
+    const env = Object.assign({}, settings.env)
+    for (const [name, previous] of Object.entries(changes.env)) {
+      if (previous === null) delete env[name]
+      else env[name] = previous
+    }
+    result.env = env
+  }
+
+  if (settings.hooks && settings.hooks.UserPromptSubmit) {
+    const entries = settings.hooks.UserPromptSubmit
+      .map(function (entry) { return Object.assign({}, entry, { hooks: (entry.hooks || []).filter(function (hook) { return !isResumeGuardHook(hook) }) }) })
+      .filter(function (entry) { return entry.hooks.length > 0 })
+    const hooks = Object.assign({}, settings.hooks, { UserPromptSubmit: entries })
+    if (entries.length === 0) delete hooks.UserPromptSubmit
+    result.hooks = hooks
+  }
+
   return result
+}
+
+/** A instalação mais antiga ganha: é ela que tem o valor de antes do instalador. */
+function mergeSettingsChanges (older, newer) {
+  if (!older) return newer
+  return { env: Object.assign({}, newer.env, older.env), hook: Boolean(older.hook || newer.hook) }
 }
 
 /**
@@ -339,31 +404,44 @@ function install (plan, currentState, now) {
   const hasResumeGuard = existsSync(resumeGuardSource)
   if (hasResumeGuard) writeTextFile(resumeGuardPath, readFileSync(resumeGuardSource, 'utf8'))
 
+  // Uma só cópia por perfil, a da corrida mais recente: uma por corrida enchia a pasta.
   let settingsBackupPath = null
   let settings = readJsonFileIfExists(settingsPath) || {}
   if (existsSync(settingsPath)) {
-    settingsBackupPath = join(claudeDirectory, `settings.json.bak-${stamp}`)
+    for (const entry of readdirSync(claudeDirectory)) {
+      if (/^settings\.json\.bak-\d{4}-\d\d-\d\dT/.test(entry)) rmSync(join(claudeDirectory, entry))
+    }
+    settingsBackupPath = join(claudeDirectory, 'settings.json.bak-perfil')
     copyFileSync(settingsPath, settingsBackupPath)
   }
   if (plan.resolved.mainEffort) settings = applyMainEffort(settings, plan.resolved.mainEffort)
-  settings = applySessionSettings(settings, plan.resolved.env || {}, hasResumeGuard ? resumeGuardCommand : null)
+
+  const previousChanges = (currentState && currentState.settingsChanges) || null
+  let settingsChanges = null
+  if (plan.rollback) {
+    settings = revertSessionSettings(settings, previousChanges)
+  } else {
+    const session = applySessionSettings(settings, plan.resolved.env || {}, hasResumeGuard ? resumeGuardCommand : null)
+    settings = session.settings
+    settingsChanges = mergeSettingsChanges(previousChanges, session.changes)
+  }
   writeTextFile(settingsPath, JSON.stringify(settings, null, 2) + '\n')
 
   const existingClaudemd = existsSync(claudemdPath) ? readFileSync(claudemdPath, 'utf8') : ''
-  if (claudemdOnlyImportsGlobal()) {
-    return { backupDirectory, claudemdBackupPath: null, claudemdMode: 'não mexido (só importa o global)', removedAgents, settingsBackupPath }
-  }
-
-  // O CLAUDE.md é escrito à mão e não vive em nenhum repositório. A migração da secção
-  // sem marcadores é a operação mais destrutiva deste instalador: guardar antes.
   let claudemdBackupPath = null
-  if (existingClaudemd) {
-    claudemdBackupPath = join(claudeDirectory, `CLAUDE.md.bak-${stamp}`)
-    writeTextFile(claudemdBackupPath, existingClaudemd)
-  }
+  let claudemdMode = 'não mexido (só importa o global)'
+  if (!claudemdOnlyImportsGlobal()) {
+    // O CLAUDE.md é escrito à mão e não vive em nenhum repositório. A migração da secção
+    // sem marcadores é a operação mais destrutiva deste instalador: guardar antes.
+    if (existingClaudemd) {
+      claudemdBackupPath = join(claudeDirectory, `CLAUDE.md.bak-${stamp}`)
+      writeTextFile(claudemdBackupPath, existingClaudemd)
+    }
 
-  const applied = applyManagedBlock(existingClaudemd, plan.claudemdBlock, plan.headings)
-  writeTextFile(claudemdPath, applied.content)
+    const applied = applyManagedBlock(existingClaudemd, plan.claudemdBlock, plan.headings)
+    writeTextFile(claudemdPath, applied.content)
+    claudemdMode = applied.mode
+  }
 
   if (existsSync(resolvedPath)) copyFileSync(resolvedPath, previousResolvedPath)
   writeTextFile(resolvedPath, JSON.stringify({ resolved: plan.resolved, quotaPolicy: plan.quotaPolicy }, null, 2) + '\n')
@@ -375,9 +453,10 @@ function install (plan, currentState, now) {
     quota_policy: { version: plan.quotaPolicy.version },
     installed_at: timestampWithOffset(now),
     files: plan.writes.map(function (write) { return write.path }),
+    settingsChanges,
   }, null, 2) + '\n')
 
-  return { backupDirectory, claudemdBackupPath, claudemdMode: applied.mode, removedAgents, settingsBackupPath }
+  return { backupDirectory, claudemdBackupPath, claudemdMode, removedAgents, settingsBackupPath }
 }
 
 // ---------------------------------------------------------------- entrada
@@ -398,6 +477,15 @@ function parseArguments (argv) {
 
 async function main () {
   const options = parseArguments(process.argv.slice(2))
+
+  // Antes de escrever o que quer que seja: um settings.json estragado a meio da instalação
+  // deixava o perfil com metade das coisas.
+  try {
+    readJsonFileIfExists(settingsPath)
+  } catch (error) {
+    throw new Error(`${settingsPath} não é JSON válido (${error.message}). Este perfil fica por instalar — corrige o ficheiro e corre outra vez.`)
+  }
+
   const currentState = readJsonFileIfExists(statePath)
   const now = new Date()
 
@@ -407,6 +495,7 @@ async function main () {
 
     // Sem rede: repõe do que ficou em disco na instalação anterior.
     const plan = {
+      rollback: true,
       resolved: previous.resolved,
       quotaPolicy: previous.quotaPolicy,
       claudemdBlock: renderClaudemdBlock(previous.resolved),
