@@ -1,5 +1,19 @@
 # Changelog
 
+## 2.9.0 — 2026-12-12
+- **Orca: um bot por projecto de desenvolvimento, que coordena e não escreve código.** Medido em 30
+  dias: Opus faz 97% do gasto; sessões acima de 200k de contexto são 21% das sessões e 85% do gasto.
+  `setup.json` (manifesto 1.1.0) ganha `orca`: os 13 projectos (repo GitHub e bot esperado; HZLEVEL
+  sem repo conhecido) e `orca.coordinator.block`, as regras «Como coordeno» em texto genérico.
+- `check.mjs` acrescenta «Bots do Orca», só leitura: bots em falta (pelo `name` de
+  `~/.orca/bots/*/bot.json`) e bots sem a secção «Como coordeno» no SOUL.md.
+- Novo `install/soul.mjs`: escreve o bloco antes de `## Never` (ou no fim), com cópia
+  `SOUL.md.bak-setup-<data>` e `--dry-run`; não toca se a secção já existir, mesmo escrita à mão.
+- `setup.md`: nota no topo (VS Code para edições rápidas, em Sonnet; trabalho com várias tarefas pelo
+  bot do projecto) e secção 5: comparar com `orca bot list`/`orca repo list`, propor bots em falta só
+  com `orca bot create --offer` (a pessoa carrega no cartão), e dizer quando o projecto ainda não está
+  no Orca dessa pessoa. O modelo dos próprios bots não se muda.
+
 ## 2.8.3 — 2026-12-12
 - **O pedido único passa a ser «Lê https://skills.criativatek.com/setup.txt e ajusta este computador».**
   Produção serve `.md` e `.mjs` como `application/octet-stream` (nginx do CloudPanel; o deploy é `scp`)

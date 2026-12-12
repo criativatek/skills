@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "version": "1.0.0",
+  "version": "1.1.0",
   "instructions": "https://skills.criativatek.com/setup.txt",
   "check": "https://skills.criativatek.com/install/check.mjs",
   "profiles": {
@@ -28,6 +28,101 @@
     "profile": "verifica-se e instala-se em cada perfil (global e Orca)",
     "machine": "uma vez, no global; o Orca vê-o pelos links",
     "project": "nunca na preparação do PC; só dentro do projecto, quando a pessoa pede"
+  },
+  "orca": {
+    "about": "Cada pessoa fala com um bot por projecto de desenvolvimento, no Orca do seu PC. O bot coordena: não escreve código, arranca um worker novo por tarefa e escolhe o modelo de cada worker. O modelo do próprio bot não se muda aqui.",
+    "botsDir": {
+      "macos": "~/.orca/bots",
+      "windows": "%USERPROFILE%.orca\bots",
+      "file": "<bot>/SOUL.md",
+      "name": "<bot>/bot.json → name"
+    },
+    "coordinator": {
+      "heading": "## Como coordeno",
+      "insertBefore": "## Never",
+      "block": "## Como coordeno\n\nObjectivo: gastar menos tokens sem perder qualidade. O custo vem de conversas longas em Opus, não de quantas há.\n\n- Coordeno e respondo; não escrevo nem altero código. O código vai para workers.\n- Uma tarefa = um worker novo, com nota de passagem curta (objectivo, ficheiros, o que já se sabe, o que não fazer). Não dou trabalho novo a um worker que já fez muito: arranco outro. Fecho o worker quando a tarefa acaba.\n- Modelo por worker (`--model` e `--effort` no `orca orchestration worker-start`):\n  - muda código no projecto: `claude-opus-5-5`, effort medium, e uma revisão independente (outro worker, só leitura) antes de pedir o merge;\n  - pesquisa, relatórios, leitura e trabalho mecânico sem lógica nova: `claude-sonnet-5-5`, effort medium;\n  - mapear estrutura ou procurar referências: haiku.\n  - Em dúvida, Opus: a qualidade do código no projecto vem primeiro.\n- Não mudo o modelo do meu próprio chat.\n- Passadas muitas voltas, digo a quem fala comigo que convém abrir um chat novo (só essa pessoa o pede; eu não o faço sozinho). O estado fica nas minhas notas e nos Items.\n- Mantenho os limites de sempre: o que não posso mudar sem autorização, merge só quando o dono pede, deploy, zonas sensíveis.\n"
+    },
+    "projects": [
+      {
+        "name": "CONTARE",
+        "repo": "criativatek/contare",
+        "bot": "CONTARE",
+        "purpose": "Coordeno o desenvolvimento do CONTARE (repo GitHub `criativatek/contare`): avalio pedidos e passo o código a workers, um por tarefa."
+      },
+      {
+        "name": "TEK_FOR_WINDOWS",
+        "repo": "criativatek/tekmywindows",
+        "bot": "TekMyWindows",
+        "purpose": "Coordeno o desenvolvimento do TEK_FOR_WINDOWS (repo GitHub `criativatek/tekmywindows`): avalio pedidos e passo o código a workers, um por tarefa."
+      },
+      {
+        "name": "backoffice",
+        "repo": "criativatek/backoffice",
+        "bot": "BACKOFFICE",
+        "purpose": "Coordeno o desenvolvimento do backoffice (repo GitHub `criativatek/backoffice`): avalio pedidos e passo o código a workers, um por tarefa."
+      },
+      {
+        "name": "PLAANLY",
+        "repo": "criativatek/plaanly2",
+        "bot": "PLAANLY",
+        "purpose": "Coordeno o desenvolvimento do PLAANLY (repo GitHub `criativatek/plaanly2`): avalio pedidos e passo o código a workers, um por tarefa."
+      },
+      {
+        "name": "simulador-electron",
+        "repo": "criativatek/simulador-electron",
+        "bot": "Simulare",
+        "purpose": "Coordeno o desenvolvimento do simulador-electron (repo GitHub `criativatek/simulador-electron`): avalio pedidos e passo o código a workers, um por tarefa."
+      },
+      {
+        "name": "SERVER-MONITOR",
+        "repo": "criativatek/servermonitor",
+        "bot": "SERVER MONITOR",
+        "purpose": "Coordeno o desenvolvimento do SERVER-MONITOR (repo GitHub `criativatek/servermonitor`): avalio pedidos e passo o código a workers, um por tarefa."
+      },
+      {
+        "name": "AI-SPENDING",
+        "repo": "criativatek/AI-SPENDING",
+        "bot": "AI SPENDING",
+        "purpose": "Coordeno o desenvolvimento do AI-SPENDING (repo GitHub `criativatek/AI-SPENDING`): avalio pedidos e passo o código a workers, um por tarefa."
+      },
+      {
+        "name": "KARD2",
+        "repo": "criativatek/kard2",
+        "bot": "KARD2",
+        "purpose": "Coordeno o desenvolvimento do KARD2 (repo GitHub `criativatek/kard2`): avalio pedidos e passo o código a workers, um por tarefa."
+      },
+      {
+        "name": "TRACK2LAB",
+        "repo": "criativatek/Track2Lab",
+        "bot": "TRACK2LAB",
+        "purpose": "Coordeno o desenvolvimento do TRACK2LAB (repo GitHub `criativatek/Track2Lab`): avalio pedidos e passo o código a workers, um por tarefa."
+      },
+      {
+        "name": "onzenas",
+        "repo": "criativatek/onzenas",
+        "bot": "ONZENAS",
+        "purpose": "Coordeno o desenvolvimento do onzenas (repo GitHub `criativatek/onzenas`): avalio pedidos e passo o código a workers, um por tarefa."
+      },
+      {
+        "name": "xapp",
+        "repo": "criativatek/xapp",
+        "bot": "XAPP",
+        "purpose": "Coordeno o desenvolvimento do xapp (repo GitHub `criativatek/xapp`): avalio pedidos e passo o código a workers, um por tarefa."
+      },
+      {
+        "name": "HZLEVEL",
+        "repo": null,
+        "bot": "HZLEVEL",
+        "purpose": "Coordeno o desenvolvimento do HZLEVEL: avalio pedidos e passo o código a workers, um por tarefa.",
+        "note": "Pasta sem git e sem repo GitHub conhecido: no Orca entra como pasta."
+      },
+      {
+        "name": "impacto-hurizonte",
+        "repo": "criativatek/impacto-hurizonte",
+        "bot": "IMPACTO HURIZONTE",
+        "purpose": "Coordeno o desenvolvimento do impacto-hurizonte (repo GitHub `criativatek/impacto-hurizonte`): avalio pedidos e passo o código a workers, um por tarefa."
+      }
+    ]
   },
   "items": [
     {

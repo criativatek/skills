@@ -8,6 +8,8 @@
 // Para cada perfil (~/.claude e cada perfil do Orca) diz o que falta, o que precisa
 // de decisão da pessoa e o que existe fora do manifesto. Nunca imprime valores de
 // settings.json nem de .claude.json — só nomes de chaves — porque podem ter tokens.
+// Depois, os bots do Orca: os de desenvolvimento que faltam e os que não têm
+// «Como coordeno» no SOUL.md.
 
 import { readFileSync, existsSync, readdirSync, realpathSync } from 'node:fs'
 import { join, resolve } from 'node:path'
@@ -227,6 +229,47 @@ function formatReport (report) {
   return lines.join('\n')
 }
 
+// ---------------------------------------------------------------- bots do Orca
+
+/**
+ * Bots de desenvolvimento (setup.json → orca.projects) contra ~/.orca/bots/<pasta>/bot.json, pelo
+ * nome, sem distinguir maiúsculas. Diz os que faltam e os que não têm «Como coordeno» no SOUL.md
+ * (a secção, mesmo escrita à maneira do bot). Só lê: quem cria um bot é a pessoa, no cartão.
+ */
+export function compareBots (manifest, home) {
+  const botsDir = join(home, '.orca', 'bots')
+  const report = { dir: botsDir, found: existsSync(botsDir), missing: [], withoutBlock: [] }
+  if (!manifest.orca || !report.found) return report
+
+  const installed = new Map()
+  for (const entry of readdirSync(botsDir).sort()) {
+    const bot = readJson(join(botsDir, entry, 'bot.json'))
+    if (bot && bot.name) installed.set(String(bot.name).toLowerCase(), join(botsDir, entry))
+  }
+  const heading = new RegExp(`^${manifest.orca.coordinator.heading}\\s*$`, 'm')
+  for (const project of manifest.orca.projects) {
+    const dir = installed.get(project.bot.toLowerCase())
+    if (!dir) report.missing.push({ bot: project.bot, project: project.name, repo: project.repo, purpose: project.purpose })
+    else if (!heading.test(readText(join(dir, 'SOUL.md')))) report.withoutBlock.push({ bot: project.bot, dir })
+  }
+  return report
+}
+
+function formatBots (report) {
+  const lines = [`== Bots do Orca (${report.dir})`]
+  if (!report.found) lines.push('   Pasta não existe: Orca sem bots neste PC. Confirma com `orca bot list`.')
+  else if (report.missing.length === 0 && report.withoutBlock.length === 0) lines.push('   Nada a fazer.')
+  if (report.missing.length > 0) {
+    lines.push('   Bot de desenvolvimento em falta:')
+    for (const entry of report.missing) lines.push(`   - ${entry.bot} (projecto ${entry.project}${entry.repo ? ', ' + entry.repo : ''})`)
+  }
+  if (report.withoutBlock.length > 0) {
+    lines.push('   Sem «Como coordeno» no SOUL.md:')
+    for (const entry of report.withoutBlock) lines.push(`   - ${entry.bot} (${entry.dir})`)
+  }
+  return lines.join('\n')
+}
+
 // ---------------------------------------------------------------- entrada
 
 async function loadManifest (argv) {
@@ -247,13 +290,15 @@ async function main () {
   const home = homedir()
   const profiles = detectProfiles({ platform: process.platform, home, appData: process.env.APPDATA })
   const reports = profiles.map(function (profile) { return compareProfile(manifest, profile, home) })
+  const bots = compareBots(manifest, home)
 
   if (argv.includes('--json')) {
-    console.log(JSON.stringify({ manifest: manifest.version, platform: process.platform, profiles: reports }, null, 2))
+    console.log(JSON.stringify({ manifest: manifest.version, platform: process.platform, profiles: reports, bots }, null, 2))
     return
   }
   console.log(`Manifesto ${manifest.version} · ${process.platform} · ${reports.length} perfis\n`)
   console.log(reports.map(formatReport).join('\n\n'))
+  if (manifest.orca) console.log('\n' + formatBots(bots))
 }
 
 // Corre só quando chamado directamente. Compara caminhos reais: no macOS o mktemp -d dá
