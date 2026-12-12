@@ -1,5 +1,20 @@
 # Changelog
 
+## 2.8.3 — 2026-12-12
+- **O pedido único passa a ser «Lê https://skills.criativatek.com/setup.txt e ajusta este computador».**
+  Produção serve `.md` e `.mjs` como `application/octet-stream` (nginx do CloudPanel; o deploy é `scp`)
+  e o WebFetch grava-os como binário. O build publica `setup.md` também como `setup.txt`, que o
+  `mime.types` por defeito do nginx serve como `text/plain`: o WebFetch lê-o como texto, sem ficheiro.
+  `index.html`, `setup.json` (`instructions`) e o próprio manual apontam para o `.txt`.
+- Novo `scripts/check-mime.mjs` (`npm run check:mime [base]`), último passo do deploy: falha só se
+  `setup.txt` não vier `text/plain` ou `setup.json` `application/json`; `.md` e `.mjs` são aviso.
+- Opcional, no vhost (CloudPanel → Sites → skills.criativatek.com → Vhost), antes dos outros `location`
+  com regex — `types {}` dentro do `location`, nunca no `server`, para não apagar o resto:
+  ```nginx
+  location ~* \.md$  { types {} default_type "text/markdown; charset=utf-8"; }
+  location ~* \.mjs$ { types {} default_type "text/javascript; charset=utf-8"; }
+  ```
+
 ## 2.8.2 — 2026-12-12
 - `setup.md`: no global, a linha de instalação inteira corre sem `CLAUDE_CONFIG_DIR`
   (`env -u CLAUDE_CONFIG_DIR sh -c '…'`). Antes, o `env -u` só valia para o primeiro comando: o

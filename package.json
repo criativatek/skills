@@ -1,13 +1,14 @@
 {
   "name": "skills-criativatek",
-  "version": "2.8.2",
+  "version": "2.8.3",
   "type": "module",
   "description": "Guia de setup para programadores CriativaTek — organizado por frequência: por máquina, por projeto, pontual",
   "scripts": {
     "dev": "vite",
     "build": "vite build",
     "preview": "vite preview",
-    "test": "node --test \"src/**/*.test.js\""
+    "test": "node --test \"src/**/*.test.js\"",
+    "check:mime": "node scripts/check-mime.mjs"
   },
   "devDependencies": {
     "vite": "^6.0.0"
