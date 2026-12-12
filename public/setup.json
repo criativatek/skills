@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "version": "1.1.0",
+  "version": "1.1.1",
   "instructions": "https://skills.criativatek.com/setup.txt",
   "check": "https://skills.criativatek.com/install/check.mjs",
   "profiles": {
@@ -33,7 +33,7 @@
     "about": "Cada pessoa fala com um bot por projecto de desenvolvimento, no Orca do seu PC. O bot coordena: não escreve código, arranca um worker novo por tarefa e escolhe o modelo de cada worker. O modelo do próprio bot não se muda aqui.",
     "botsDir": {
       "macos": "~/.orca/bots",
-      "windows": "%USERPROFILE%.orca\bots",
+      "windows": "%USERPROFILE%\\.orca\\bots",
       "file": "<bot>/SOUL.md",
       "name": "<bot>/bot.json → name"
     },
@@ -121,6 +121,13 @@
         "repo": "criativatek/impacto-hurizonte",
         "bot": "IMPACTO HURIZONTE",
         "purpose": "Coordeno o desenvolvimento do impacto-hurizonte (repo GitHub `criativatek/impacto-hurizonte`): avalio pedidos e passo o código a workers, um por tarefa."
+      },
+      {
+        "name": "SIMULARE",
+        "repo": "criativatek/simulare",
+        "bot": null,
+        "purpose": null,
+        "note": "Site estático de promoção (simulare.pt) da app simulador-electron; não é a app. Sem bot próprio por agora; não se liga ao bot Simulare sem decisão do dono."
       }
     ]
   },

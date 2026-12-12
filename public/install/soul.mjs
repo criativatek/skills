@@ -12,20 +12,35 @@ import { readFileSync, writeFileSync, copyFileSync, existsSync, realpathSync } f
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
-const HEADING = '## Como coordeno'
 const NEVER = /^## Never\b/m
 
+/** Sem distinguir maiúsculas, com ou sem «:» no fim: uma secção escrita à mão também conta. */
 export function hasCoordinatorBlock (soul) {
-  return new RegExp('^' + HEADING + '\\s*$', 'm').test(soul)
+  return /^﻿?## Como coordeno\s*:?\s*$/im.test(soul)
 }
 
-/** Pura: devolve o SOUL.md com o bloco antes de «## Never», ou no fim se não houver. */
+/**
+ * Pura: devolve o SOUL.md com o bloco antes de «## Never», ou no fim se não houver.
+ * Mantém o BOM no início e os fins de linha do ficheiro (CRLF se o ficheiro os usa).
+ */
 export function insertCoordinatorBlock (soul, block) {
   if (hasCoordinatorBlock(soul)) return soul
-  const section = block.trimEnd() + '\n\n'
-  const never = soul.search(NEVER)
-  if (never !== -1) return soul.slice(0, never) + section + soul.slice(never)
-  return soul.trimEnd() + '\n\n' + section.trimEnd() + '\n'
+  const bom = soul.startsWith('﻿') ? '﻿' : ''
+  const body = soul.slice(bom.length).replace(/\r\n/g, '\n')
+  const section = block.replace(/\r\n/g, '\n').trimEnd() + '\n\n'
+  const never = body.search(NEVER)
+  const result = never !== -1
+    ? body.slice(0, never) + section + body.slice(never)
+    : body.trimEnd() + '\n\n' + section.trimEnd() + '\n'
+  return bom + (soul.includes('\r\n') ? result.replace(/\n/g, '\r\n') : result)
+}
+
+/** Nome livre para a cópia: a data, e um número se já houver cópia desse dia. */
+function backupPath (soulPath) {
+  const base = `${soulPath}.bak-setup-${new Date().toISOString().slice(0, 10)}`
+  let candidate = base
+  for (let index = 2; existsSync(candidate); index += 1) candidate = `${base}-${index}`
+  return candidate
 }
 
 async function loadManifest (argv) {
@@ -50,13 +65,14 @@ async function main () {
     console.log(`${soulPath}: já tem «Como coordeno». Nada a fazer.`)
     return
   }
-  const where = NEVER.test(soul) ? 'antes de «## Never»' : 'no fim'
+  const where = NEVER.test(soul.replace(/^﻿/, '')) ? 'antes de «## Never»' : 'no fim'
   if (argv.includes('--dry-run')) {
     console.log(`${soulPath}: acrescentava ${where}:\n\n${manifest.orca.coordinator.block}`)
     return
   }
-  const backup = `${soulPath}.bak-setup-${new Date().toISOString().slice(0, 10)}`
-  if (!existsSync(backup)) copyFileSync(soulPath, backup)
+  // Sempre uma cópia do estado actual, mesmo que já haja uma desse dia.
+  const backup = backupPath(soulPath)
+  copyFileSync(soulPath, backup)
   writeFileSync(soulPath, updated)
   console.log(`${soulPath}: bloco acrescentado ${where} (cópia em ${backup}).`)
 }

@@ -33,7 +33,7 @@ test('orca: cada projecto de desenvolvimento tem nome, bot e propósito; repo s�
   assert.equal(projects.find(function (project) { return project.name === 'TEK_FOR_WINDOWS' }).bot, 'TekMyWindows')
   assert.equal(projects.find(function (project) { return project.name === 'simulador-electron' }).bot, 'Simulare')
   for (const project of projects) {
-    assert.ok(project.bot && project.purpose, `${project.name}: bot e purpose`)
+    assert.ok((project.bot && project.purpose) || (project.bot === null && project.note), `${project.name}: bot e purpose, ou bot null com nota`)
     assert.ok(project.repo === null || /^criativatek\/[\w.-]+$/.test(project.repo), `${project.name}: repo`)
   }
   assert.equal(coordinator.heading, '## Como coordeno')
@@ -116,7 +116,7 @@ test('bots: diz que bots de desenvolvimento faltam e quais não têm o bloco', f
   assert.ok(!report.missing.some(function (entry) { return entry.bot === 'CONTARE' }))
   assert.ok(!report.missing.some(function (entry) { return entry.bot === 'TekMyWindows' }), 'nome sem distinguir maiúsculas')
   assert.ok(report.missing.some(function (entry) { return entry.bot === 'KARD2' }))
-  assert.equal(report.missing.length, manifest.orca.projects.length - 2)
+  assert.equal(report.missing.length, manifest.orca.projects.filter(function (project) { return project.bot }).length - 2)
   assert.deepEqual(report.withoutBlock, [{ bot: 'TekMyWindows', dir: join(botsDir, 'tmw') }])
 })
 
@@ -124,4 +124,71 @@ test('bots: sem pasta do Orca não rebenta', function () {
   const report = compareBots(manifest, mkdtempSync(join(tmpdir(), 'sem-orca-')))
   assert.equal(report.found, false)
   assert.deepEqual(report.withoutBlock, [])
+})
+
+// ---------------------------------------------------------------- revisão do PR #4
+
+test('manifesto: caminho dos bots no Windows com a barra (sem backspace)', function () {
+  assert.equal(manifest.orca.botsDir.windows, '%USERPROFILE%\\.orca\\bots')
+})
+
+test('soul: SOUL.md com CRLF recebe o bloco em CRLF', function () {
+  const crlf = SOUL.replace(/\n/g, '\r\n')
+  const result = insertCoordinatorBlock(crlf, manifest.orca.coordinator.block)
+  assert.match(result, /## Como coordeno/)
+  assert.doesNotMatch(result, /[^\r]\n/, 'há LF sem CR')
+  assert.equal(insertCoordinatorBlock(result, manifest.orca.coordinator.block), result)
+})
+
+test('soul: secção já lá com outra caixa ou dois pontos não se duplica (soul.mjs e check.mjs)', function () {
+  const home = mkdtempSync(join(tmpdir(), 'caixa-'))
+  const variants = ['## como coordeno', '## COMO COORDENO:', '## Como coordeno :']
+  variants.forEach(function (heading, index) {
+    const soul = SOUL.replace('## Never', `${heading}\n\n- à minha maneira\n\n## Never`)
+    assert.equal(insertCoordinatorBlock(soul, manifest.orca.coordinator.block), soul, heading)
+    write(join(home, '.orca', 'bots', `b${index}`, 'bot.json'), { name: manifest.orca.projects[index].bot })
+    write(join(home, '.orca', 'bots', `b${index}`, 'SOUL.md'), soul)
+  })
+  assert.deepEqual(compareBots(manifest, home).withoutBlock, [])
+})
+
+test('soul: BOM seguido de «## Never» → bloco antes do Never, BOM fica no início', function () {
+  const bom = '\uFEFF## Never\n\n- Change anything.\n'
+  const result = insertCoordinatorBlock(bom, manifest.orca.coordinator.block)
+  assert.ok(result.startsWith('\uFEFF## Como coordeno'))
+  assert.ok(result.indexOf('## Como coordeno') < result.indexOf('## Never'))
+})
+
+test('soul.mjs: segunda escrita no mesmo dia faz outra cópia do estado actual', function () {
+  const botDir = mkdtempSync(join(tmpdir(), 'bot2-'))
+  const run = function () { return execFileSync(process.execPath, [soulScript, '--manifest', manifestPath, '--bot', botDir], { encoding: 'utf8' }) }
+  write(join(botDir, 'SOUL.md'), SOUL)
+  run()
+  const second = SOUL.replace('Ajudo.', 'Ajudo noutra coisa.')
+  write(join(botDir, 'SOUL.md'), second)
+  run()
+  const backups = readdirSync(botDir).filter(function (name) { return name.startsWith('SOUL.md.bak-setup-') })
+  assert.equal(backups.length, 2)
+  assert.deepEqual(backups.map(function (name) { return readFileSync(join(botDir, name), 'utf8') }).sort(), [SOUL, second].sort())
+})
+
+test('manifesto: SIMULARE (site de promoção) entra sem bot; compareBots ignora projectos sem bot', function () {
+  const simulare = manifest.orca.projects.find(function (project) { return project.name === 'SIMULARE' })
+  assert.ok(simulare, 'falta SIMULARE')
+  assert.equal(simulare.repo, 'criativatek/simulare')
+  assert.equal(simulare.bot, null)
+  assert.ok(simulare.note)
+  const home = mkdtempSync(join(tmpdir(), 'sem-bots-'))
+  mkdirSync(join(home, '.orca', 'bots'), { recursive: true })
+  const report = compareBots(manifest, home)
+  assert.equal(report.missing.length, manifest.orca.projects.filter(function (project) { return project.bot }).length)
+})
+
+test('setup.md: sim explícito entre --dry-run e escrita; --bot sem ~ entre aspas; plano B sem cartão', function () {
+  assert.match(instructions, /--dry-run[^]*?«sim» explícito/)
+  assert.doesNotMatch(instructions, /--bot "~/)
+  assert.match(instructions, /--bot "\$HOME\/\.orca\/bots\/<pasta>"/)
+  assert.match(instructions, /não mostrar o cartão/)
+  assert.match(instructions, /à mão no Orca/)
+  assert.match(instructions, /[Nn]unca insistas/)
 })

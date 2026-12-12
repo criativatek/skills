@@ -102,13 +102,21 @@ não têm «Como coordeno» no SOUL.md. Confirma com `orca bot list` e `orca rep
   ```bash
   orca bot create --offer --name "<bot>" --purpose "<purpose>"
   ```
+  O `--offer` foi pensado para o chat de um bot; numa sessão normal do Claude Code pode falhar ou
+  não mostrar o cartão. Nesse caso dá à pessoa, para cada bot em falta, o nome e o propósito do
+  manifesto e diz-lhe para o criar à mão no Orca (criar bot, colar o nome e o propósito, e
+  associar o projecto). Nunca insistas nem tentes outra forma de o criar.
+- Projectos com `bot: null` (ex.: SIMULARE, o site de promoção) não levam bot: lê a `note`.
 - **Sem «Como coordeno»:** o bloco é `orca.coordinator.block`. Entra no `SOUL.md` do bot
   (`~/.orca/bots/<pasta>/SOUL.md`; no Windows `%USERPROFILE%\.orca\bots\…`), antes de `## Never`, ou
   no fim se não houver. O resto do SOUL.md e a secção «Never» ficam iguais; se a secção já lá
-  estiver, mesmo escrita à maneira do bot, não se toca. O `soul.mjs` faz a cópia
-  `SOUL.md.bak-setup-<data>` e escreve; corre primeiro com `--dry-run`, mostra, e só depois sem:
+  estiver, mesmo escrita à maneira do bot (outra caixa, «:» no fim), não se toca. O `soul.mjs`
+  guarda sempre uma cópia do estado actual (`SOUL.md.bak-setup-<data>`, com número se já houver
+  uma desse dia) e mantém os fins de linha do ficheiro. Corre primeiro com `--dry-run` e mostra o
+  resultado; a corrida a sério só depois do «sim» explícito da pessoa. Aspas sem `~` (dentro de
+  aspas o `~` não se expande): usa `$HOME`.
   ```bash
-  tmp="$(mktemp -d)" && curl -fsSL https://skills.criativatek.com/install/soul.mjs -o "$tmp/soul.mjs" && node "$tmp/soul.mjs" --bot "<pasta do bot>" --dry-run
+  tmp="$(mktemp -d)" && curl -fsSL https://skills.criativatek.com/install/soul.mjs -o "$tmp/soul.mjs" && node "$tmp/soul.mjs" --bot "$HOME/.orca/bots/<pasta>" --dry-run
   ```
 - O modelo dos próprios bots não se muda aqui.
 

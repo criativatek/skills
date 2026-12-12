@@ -1,5 +1,18 @@
 # Changelog
 
+## 2.9.1 — 2026-12-12
+- Correcção: `orca.botsDir.windows` era `%USERPROFILE%.orca` + backspace + `ots`; passa a
+  `%USERPROFILE%\.orca\bots`.
+- `soul.mjs`: escreve com os fins de linha do SOUL.md (CRLF fica CRLF); reconhece «Como coordeno»
+  sem distinguir maiúsculas e com «:» no fim (o `check.mjs` também), para não duplicar; com BOM logo
+  antes de `## Never` o bloco entra antes do Never; guarda sempre uma cópia do estado actual, com
+  número se já houver uma desse dia.
+- Manifesto 1.1.1: SIMULARE (`criativatek/simulare`) entra com `bot: null` — é o site de promoção da
+  app simulador-electron, não a app; o `check.mjs` não pede bot para ele.
+- `setup.md`: «sim» explícito entre o `--dry-run` e a escrita; `--bot "$HOME/.orca/bots/<pasta>"`
+  (o `~` entre aspas não se expande); se o `orca bot create --offer` falhar ou não mostrar o cartão,
+  o Claude dá o nome e o propósito para criar à mão, sem insistir.
+
 ## 2.9.0 — 2026-12-12
 - **Orca: um bot por projecto de desenvolvimento, que coordena e não escreve código.** Medido em 30
   dias: Opus faz 97% do gasto; sessões acima de 200k de contexto são 21% das sessões e 85% do gasto.

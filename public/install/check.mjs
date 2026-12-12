@@ -246,8 +246,10 @@ export function compareBots (manifest, home) {
     const bot = readJson(join(botsDir, entry, 'bot.json'))
     if (bot && bot.name) installed.set(String(bot.name).toLowerCase(), join(botsDir, entry))
   }
-  const heading = new RegExp(`^${manifest.orca.coordinator.heading}\\s*$`, 'm')
+  // O mesmo teste do soul.mjs: sem distinguir maiúsculas, com ou sem «:» no fim, CRLF incluído.
+  const heading = new RegExp(`^\\uFEFF?${manifest.orca.coordinator.heading}\\s*:?\\s*$`, 'im')
   for (const project of manifest.orca.projects) {
+    if (!project.bot) continue
     const dir = installed.get(project.bot.toLowerCase())
     if (!dir) report.missing.push({ bot: project.bot, project: project.name, repo: project.repo, purpose: project.purpose })
     else if (!heading.test(readText(join(dir, 'SOUL.md')))) report.withoutBlock.push({ bot: project.bot, dir })
