@@ -9,7 +9,7 @@
 // de decisão da pessoa e o que existe fora do manifesto. Nunca imprime valores de
 // settings.json nem de .claude.json — só nomes de chaves — porque podem ter tokens.
 
-import { readFileSync, existsSync, readdirSync } from 'node:fs'
+import { readFileSync, existsSync, readdirSync, realpathSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 import { homedir } from 'node:os'
 import { fileURLToPath } from 'node:url'
@@ -80,11 +80,16 @@ function snapshot (profile, home) {
     mcp: readJson(profile.mcpFile) || {},
     state: readJson(join(profile.dir, 'profile-state.json')),
     claudemd: readText(join(profile.dir, 'CLAUDE.md')),
+    resolved: readJson(join(profile.dir, 'profile-resolved.json')),
     isGlobal: resolve(profile.dir) === resolve(home, '.claude'),
   }
 }
 
-/** Devolve null se passa, ou o texto do que falta. */
+/**
+ * Devolve null se passa, o texto do que falta, ou { review } quando existe com um valor
+ * diferente do pedido — um valor posto à mão é da pessoa e só muda com o sim dela.
+ * Só se mostram valores de chaves conhecidas e sem segredos (env do manifesto, effort).
+ */
 function runCheck (check, snap) {
   const dir = snap.profile.dir
   switch (check.type) {
@@ -102,16 +107,27 @@ function runCheck (check, snap) {
       // O perfil do Orca importa o global, que já leva o bloco (o mesmo teste do apply.mjs).
       if (!snap.isGlobal && /^\s*@~\/\.claude\/CLAUDE\.md\s*$/.test(snap.claudemd)) return null
       return `CLAUDE.md sem ${BLOCK_START}`
-    case 'setting':
-      return getPath(snap.settings, check.path) === undefined ? `settings.json sem ${check.path}` : null
+    case 'setting': {
+      const value = getPath(snap.settings, check.path)
+      if (value === undefined) return `settings.json sem ${check.path}`
+      if (check.value !== undefined && String(value) !== String(check.value)) return { review: `${check.path} é ${value}, o manifesto diz ${check.value}` }
+      return null
+    }
     case 'effort': {
-      const models = Object.values(snap.settings.modelSettings || {})
-      return models.some(function (model) { return model && model.effortLevel }) ? null : 'settings.json sem modelSettings.<modelo>.effortLevel'
+      const modelSettings = snap.settings.modelSettings || {}
+      // O effort pedido é o do perfil instalado (profile-resolved.json); sem ele, basta existir.
+      const wanted = snap.resolved && snap.resolved.resolved && snap.resolved.resolved.mainEffort
+      if (wanted) {
+        const level = modelSettings[wanted.model] && modelSettings[wanted.model].effortLevel
+        if (!level) return `settings.json sem modelSettings.${wanted.model}.effortLevel`
+        return level === wanted.level ? null : { review: `modelSettings.${wanted.model}.effortLevel é ${level}, o perfil diz ${wanted.level}` }
+      }
+      return Object.values(modelSettings).some(function (model) { return model && model.effortLevel }) ? null : 'settings.json sem modelSettings.<modelo>.effortLevel'
     }
     case 'hook': {
-      const entries = (snap.settings.hooks && snap.settings.hooks[check.event]) || []
-      const found = entries.some(function (entry) {
-        return (entry.hooks || []).some(function (hook) { return String(hook.command || '').includes(check.contains) })
+      const entries = snap.settings.hooks && snap.settings.hooks[check.event]
+      const found = Array.isArray(entries) && entries.some(function (entry) {
+        return Array.isArray(entry && entry.hooks) && entry.hooks.some(function (hook) { return String((hook && hook.command) || '').includes(check.contains) })
       })
       return found ? null : `sem hook ${check.event} com ${check.contains}`
     }
@@ -155,7 +171,8 @@ export function compareProfile (manifest, profile, home) {
         continue
       }
       const problem = runCheck(check, snap)
-      if (problem) failed.push(problem)
+      if (problem && problem.review) conflicts.push(problem.review)
+      else if (problem) failed.push(problem)
     }
     for (const skill of item.skills || []) {
       const problem = runCheck({ type: 'skill', name: skill.name }, snap)
@@ -239,7 +256,17 @@ async function main () {
   console.log(reports.map(formatReport).join('\n\n'))
 }
 
-if (process.argv[1] === fileURLToPath(import.meta.url)) {
+// Corre só quando chamado directamente. Compara caminhos reais: no macOS o mktemp -d dá
+// /var/folders/…, link para /private/var/…, e o Node só resolve o link em import.meta.url.
+function isEntryPoint () {
+  try {
+    return realpathSync(process.argv[1]) === realpathSync(fileURLToPath(import.meta.url))
+  } catch (error) {
+    return false
+  }
+}
+
+if (isEntryPoint()) {
   main().catch(function (error) {
     console.error('erro: ' + error.message)
     process.exit(1)

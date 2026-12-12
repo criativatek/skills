@@ -188,3 +188,40 @@ test('comparação: settings.json estragado para o perfil sem adivinhar', functi
   assert.deepEqual(globalReport.invalid, ['settings.json não é JSON válido'])
   assert.ok(!nothingToDo(globalReport))
 })
+
+test('comparação: valor diferente do manifesto ou do perfil instalado vai para revisão', function () {
+  const { home, appData } = upToDateMachine()
+  const globalDir = join(home, '.claude')
+  write(join(globalDir, 'profile-resolved.json'), { resolved: { mainEffort: { model: 'claude-opus-5-5', level: 'medium' } } })
+  const settings = JSON.parse(readFileSync(join(globalDir, 'settings.json'), 'utf8'))
+  settings.env.CLAUDE_AUTOCOMPACT_PCT_OVERRIDE = '70'
+  settings.modelSettings['claude-opus-5-5'].effortLevel = 'xhigh'
+  write(join(globalDir, 'settings.json'), settings)
+
+  const [globalReport] = compareAll(home, appData)
+  const details = globalReport.review.flatMap(function (entry) { return entry.details })
+  assert.ok(details.some(function (detail) { return detail.includes('CLAUDE_AUTOCOMPACT_PCT_OVERRIDE') && detail.includes('70') }), details.join(' | '))
+  assert.ok(details.some(function (detail) { return detail.includes('effortLevel') && detail.includes('xhigh') }), details.join(' | '))
+  assert.deepEqual(globalReport.missing, [])
+})
+
+test('comparação: hooks com forma inesperada não rebentam', function () {
+  const { home, appData } = upToDateMachine()
+  const globalDir = join(home, '.claude')
+  const settings = JSON.parse(readFileSync(join(globalDir, 'settings.json'), 'utf8'))
+  settings.hooks = { UserPromptSubmit: { hooks: 'x' } }
+  write(join(globalDir, 'settings.json'), settings)
+  const [globalReport] = compareAll(home, appData)
+  assert.ok(globalReport.missing.some(function (entry) { return entry.id === 'hook-retoma' }))
+})
+
+test('setup.md: global sem CLAUDE_CONFIG_DIR, caminhos entre aspas, cópia do .claude.json de cada perfil', function () {
+  const instructions = readFileSync(fileURLToPath(new URL('../public/setup.md', import.meta.url)), 'utf8')
+  // Dentro do Orca a variável está definida: sem a tirar, o comando "global" escreve no perfil do Orca.
+  assert.match(instructions, /env -u CLAUDE_CONFIG_DIR claude/)
+  assert.match(instructions, /Remove-Item Env:CLAUDE_CONFIG_DIR/)
+  assert.match(instructions, /CLAUDE_CONFIG_DIR="<pasta do perfil>"/)
+  assert.doesNotMatch(instructions, /CLAUDE_CONFIG_DIR=<pasta/)
+  assert.match(instructions, /<perfil>\/\.claude\.json/)
+  assert.match(manifest.profiles.orca.runAs, /CLAUDE_CONFIG_DIR="<perfil>"/)
+})

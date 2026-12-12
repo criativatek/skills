@@ -44,8 +44,9 @@ Cada decisão de «Precisa do sim da pessoa» é uma pergunta à parte.
 
 ## 3. Cópia de segurança
 
-Antes de mexer num perfil, copia `settings.json` para `settings.json.bak-setup-<data>` e, no global,
-`~/.claude.json` para `~/.claude.json.bak-setup-<data>`. Não apagues cópias antigas.
+Antes de mexer num perfil, copia `settings.json` para `settings.json.bak-setup-<data>` e o ficheiro dos
+MCP de âmbito user para `.claude.json.bak-setup-<data>` ao lado dele: no global é `~/.claude.json`,
+num perfil do Orca é `<perfil>/.claude.json`. Não apagues cópias antigas.
 
 ## 4. Aplicar só o que falta
 
@@ -56,10 +57,24 @@ Antes de mexer num perfil, copia `settings.json` para `settings.json.bak-setup-<
   ```bash
   curl -fsSL https://skills.criativatek.com/install/profile.sh | bash -s -- --profile standard --dry-run
   ```
-- **Plugins e MCP** (`scope: "profile"`): corre o comando em cada perfil onde falta. Num perfil do
-  Orca, com `CLAUDE_CONFIG_DIR=<pasta do perfil>` antes do comando.
+- **Plugins e MCP** (`scope: "profile"`): corre o comando em cada perfil onde falta, sempre a dizer
+  qual. Dentro do Orca a variável `CLAUDE_CONFIG_DIR` já está definida e aponta para o perfil do
+  Orca: sem a tirar, o comando «do global» escreve no Orca, o global fica em falta e a segunda corrida
+  repete-o. Caminhos sempre entre aspas (têm espaços: `Application Support`, nomes de utilizador).
+  ```bash
+  # global (Bash, macOS ou Git Bash)
+  env -u CLAUDE_CONFIG_DIR claude plugin install ponytail@ponytail
+  # perfil do Orca
+  CLAUDE_CONFIG_DIR="<pasta do perfil>" claude plugin install ponytail@ponytail
+  ```
+  ```powershell
+  # global (PowerShell)
+  Remove-Item Env:CLAUDE_CONFIG_DIR -ErrorAction SilentlyContinue; claude plugin install ponytail@ponytail
+  # perfil do Orca
+  $env:CLAUDE_CONFIG_DIR = "<pasta do perfil>"; claude plugin install ponytail@ponytail
+  ```
 - **Skills** (`scope: "machine"`): só no global — o Orca vê-as por link. Corre só a linha `install`
-  das skills em falta. Um `npx skills` que imprime `PromptScript does not support global skill
+  das skills em falta, também com `env -u CLAUDE_CONFIG_DIR` à frente. Um `npx skills` que imprime `PromptScript does not support global skill
   installation` instalou na mesma: confirma com a comparação.
 - **`skill-overrides`:** junta as entradas em falta ao `skillOverrides` de cada `settings.json`
   (em node, `JSON.parse`/`JSON.stringify`). Nunca apagues nem mudes as que lá estão.

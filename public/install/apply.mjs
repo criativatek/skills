@@ -5,7 +5,7 @@
 // para uma pasta temporária e chama `node apply.mjs`. Aqui só há leitura, escrita
 // e rede — a montagem dos blocos vive toda no render.mjs, partilhada com o site.
 
-import { readFileSync, writeFileSync, mkdirSync, existsSync, copyFileSync, readdirSync, rmSync } from 'node:fs'
+import { readFileSync, writeFileSync, mkdirSync, existsSync, copyFileSync, readdirSync, rmSync, realpathSync } from 'node:fs'
 import { join, dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { homedir } from 'node:os'
@@ -564,7 +564,17 @@ async function main () {
   console.log('\nSó produz efeito em sessão nova — o CLAUDE.md é lido no arranque e os agentes ao spawn.')
 }
 
-if (process.argv[1] === fileURLToPath(import.meta.url)) {
+// Corre só quando chamado directamente. Compara caminhos reais: no macOS o mktemp -d dá
+// /var/folders/…, link para /private/var/…, e o Node só resolve o link em import.meta.url.
+function isEntryPoint () {
+  try {
+    return realpathSync(process.argv[1]) === realpathSync(fileURLToPath(import.meta.url))
+  } catch (error) {
+    return false
+  }
+}
+
+if (isEntryPoint()) {
   main().catch(function (error) {
     console.error('erro: ' + error.message)
     process.exit(1)

@@ -1,5 +1,15 @@
 # Changelog
 
+## 2.8.1 — 2026-12-12
+- **Correcção: `check.mjs`, `apply.mjs` e `resume-guard.mjs` saíam com 0 sem fazer nada quando
+  chamados por um caminho com link** — no macOS o `mktemp -d` dá `/var/folders`, link para
+  `/private/var`, e o Node só resolve o link em `import.meta.url`. Comparam agora o `realpathSync` dos dois.
+- **Correcção: no Orca, plugins e MCP «do global» iam para o perfil do Orca.** O `setup.md` manda tirar
+  `CLAUDE_CONFIG_DIR` (`env -u` em bash, `Remove-Item Env:` em PowerShell) e pôr os caminhos entre aspas.
+- A cópia de segurança inclui o `.claude.json` de cada perfil, também o do Orca.
+- `check.mjs`: um `CLAUDE_AUTOCOMPACT_PCT_OVERRIDE` ou effort diferente do manifesto/perfil instalado
+  vai para «Precisa do sim da pessoa», em vez de passar por existir. Hooks com forma inesperada não rebentam.
+
 ## 2.8.0 — 2026-12-12
 - **O site passa a ser o manual que o Claude aplica sozinho.** Um pedido — «Lê
   https://skills.criativatek.com/setup.md e ajusta este computador» — e o Claude compara o PC com o
