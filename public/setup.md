@@ -125,3 +125,36 @@ não têm «Como coordeno» no SOUL.md. Confirma com `orca bot list` e `orca rep
 Volta a correr o `check.mjs`. O resumo final tem: o que mudou, por perfil; o que falhou e porquê;
 o que ficou à espera de decisão; o que a pessoa tem de fazer à mão (tokens, `codex login`,
 reiniciar o Claude Code). As mudanças só valem numa sessão nova.
+
+## Guia de trabalho
+
+Esta parte é só para ler, para as pessoas da equipa: não há nada a executar nem a instalar aqui.
+
+**Porquê.** O custo vem de conversas longas em Opus, não de quantas conversas há. Medido em 30 dias:
+o Opus faz 97% do gasto. As conversas muito compridas (acima de 200k de contexto) são 21% das
+conversas e levam 85% do gasto. Voltar a uma conversa parada há mais de 1 hora custa cerca de 16%.
+
+**Como se trabalha.**
+
+1. Fala com o bot do teu projecto, não abras uma conversa solta no projecto. O bot coordena e passa o
+   trabalho a workers. Ele escolhe o modelo de cada um: código em Opus, com revisão independente;
+   rotina em Sonnet; explorar em Haiku.
+2. Um separador por assunto. Podes ter vários separadores do mesmo bot ao mesmo tempo, um por
+   assunto. Não precisas de esperar que o bot acabe: ele passa o trabalho e fica livre.
+3. Assunto terminado: deixa de usar esse separador e abre um novo para o seguinte. Não apagues nada:
+   o histórico fica, simplesmente não se continua nele.
+4. Parado há mais de 1 hora: separador novo em vez de voltar ao antigo. Dentro do Orca não aparece
+   aviso automático.
+5. Antes de fechar um assunto, pergunta ao bot «Está tudo registado?». Fica guardado sozinho o que o
+   bot escreveu nas tarefas, nas notas e nos PRs; o que só se disse na conversa perde-se.
+6. O separador principal do bot cresce com o tempo. Quando o bot avisar que está grande, diz-lhe
+   para abrir um novo: só tu o podes pedir.
+7. Edições rápidas e pontuais: VS Code, em Sonnet por defeito (`/model`). Trabalho com várias
+   tarefas: pelo bot.
+
+**Cuidados.** Dois separadores (ou dois bots) a mexer nos mesmos ficheiros dão conflito no merge:
+diz ao bot, ou faz uma tarefa de cada vez. Cada projecto tem um só bot dono: não peças alterações do
+mesmo projecto a bots diferentes.
+
+**O que não muda.** Nunca se faz merge nem deploy sem tu o pedires. O código nos projectos continua
+com revisão independente.

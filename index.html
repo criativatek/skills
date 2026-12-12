@@ -78,6 +78,7 @@
     <i class="toc-indicator" aria-hidden="true"></i>
     <strong>Nesta página</strong>
     <a href="#comecar">★ Por onde começar</a>
+    <a href="#guia-trabalho">Guia de trabalho</a>
     <a href="#maquina">A · Uma vez por máquina</a>
     <a href="#orquestracao" class="sub">↳ Orquestração de modelos</a>
     <a href="#claudemd" class="sub">↳ CLAUDE.md global</a>
@@ -127,6 +128,76 @@
         <tr><td><a href="#projeto">B · Por projeto</a></td><td>a cada projeto novo</td><td>MCP de projecto (Motion, Laravel Boost, MySQL…), hook de sessão, <code class="inl">CLAUDE.md</code> do projeto</td></tr>
         <tr><td><a href="#pontual">C · Conforme a necessidade</a></td><td>pontual</td><td>Playwright, Firecrawl, 21st.dev, marketing, design, imagem/vídeo</td></tr>
       </table>
+    </section>
+
+    <!-- GUIA DE TRABALHO (para pessoas; o mesmo texto está no fim do setup.md) -->
+    <section id="guia-trabalho" class="rank-section">
+      <h2><svg class="sec-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>Guia de trabalho — Orca e bots</h2>
+      <p class="lead">Como se trabalha agora, para gastar menos sem perder qualidade. É só para ler:
+        não há nada a instalar.</p>
+
+      <div class="note">
+        <strong>Porquê.</strong> O custo vem de conversas longas em Opus, não de quantas conversas há.
+        Medido em 30 dias: o Opus faz 97% do gasto. As conversas muito compridas (acima de 200k de
+        contexto) são 21% das conversas e levam 85% do gasto. Voltar a uma conversa parada há mais de
+        1 hora custa cerca de 16% do gasto.
+      </div>
+
+      <h3>Como se trabalha</h3>
+      <ol class="steps">
+        <li>
+          <h4>Fala com o bot do teu projecto</h4>
+          <p class="desc" style="margin:0">Não abras uma conversa solta no projecto. O bot coordena e
+            passa o trabalho a workers. É ele que escolhe o modelo de cada um: código em Opus, com
+            revisão independente; rotina em Sonnet; explorar em Haiku.</p>
+        </li>
+        <li>
+          <h4>Um separador por assunto</h4>
+          <p class="desc" style="margin:0">Podes ter vários separadores do mesmo bot ao mesmo tempo, um
+            por assunto. Não precisas de esperar que o bot acabe: ele passa o trabalho e fica livre.
+            Exemplo: um separador para «corrigir o formulário de contacto» e outro para «rever os
+            textos da página de preços».</p>
+        </li>
+        <li>
+          <h4>Assunto terminado, separador novo</h4>
+          <p class="desc" style="margin:0">Deixa de usar esse separador e abre um novo para o assunto
+            seguinte. Não apagues nada: o histórico fica, simplesmente não se continua nele.</p>
+        </li>
+        <li>
+          <h4>Parado há mais de 1 hora? Separador novo</h4>
+          <p class="desc" style="margin:0">Voltaste do almoço ou de uma reunião? Abre um separador novo
+            em vez de voltar ao antigo. Dentro do Orca não aparece aviso automático: tens de ser tu a
+            lembrar-te.</p>
+        </li>
+        <li>
+          <h4>Antes de fechar, pergunta «Está tudo registado?»</h4>
+          <p class="desc" style="margin:0">Fica guardado sozinho o que o bot escreveu nas tarefas, nas
+            notas e nos PRs (os pedidos de alteração ao código). O que só se disse na conversa, e não
+            foi registado, perde-se.</p>
+        </li>
+        <li>
+          <h4>O separador principal do bot também enche</h4>
+          <p class="desc" style="margin:0">Cresce com o tempo. Quando o bot avisar que está grande,
+            diz-lhe para abrir um novo. Só tu o podes pedir.</p>
+        </li>
+        <li>
+          <h4>Coisas pequenas no VS Code</h4>
+          <p class="desc" style="margin:0">Edições rápidas e pontuais (mudar uma frase, corrigir um
+            link) podem fazer-se no VS Code, em Sonnet por defeito (escolhe com
+            <code class="inl">/model</code>). Trabalho com várias tarefas vai pelo bot.</p>
+        </li>
+      </ol>
+
+      <div class="note warn">
+        <strong>Cuidados.</strong> Dois separadores (ou dois bots) a mexer nos mesmos ficheiros dão
+        conflito quando se junta o trabalho (o merge): diz ao bot, ou faz uma tarefa de cada vez. Cada
+        projecto tem um só bot dono: não peças alterações do mesmo projecto a bots diferentes.
+      </div>
+
+      <div class="note">
+        <strong>O que não muda.</strong> Nunca se faz merge nem deploy sem tu o pedires. O código nos
+        projectos continua com revisão independente.
+      </div>
     </section>
 
     <!-- A · UMA VEZ POR MÁQUINA -->
