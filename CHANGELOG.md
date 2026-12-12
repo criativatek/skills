@@ -1,5 +1,14 @@
 # Changelog
 
+## 2.7.2 — 2026-12-12
+- **Correcção: o backup de `settings.json` perdia a cópia de antes do instalador.** O
+  `settings.json.bak-perfil` era reescrito em cada corrida e os `.bak-<data>` antigos apagados. Agora
+  escreve-se só se não existir, e nenhum backup antigo é apagado.
+- O `--rollback` só repõe uma variável se ela ainda tiver o valor que o instalador pôs: um valor mudado
+  à mão depois fica. O `profile-state.json` guarda `{ previous, applied }`; o formato da 2.7.1 continua a ler-se.
+- `--rollback` num perfil com uma só instalação diz que não há nada para repor e sai sem erro.
+- Repor um perfil 1.2 mantém o env e o hook; só repor um anterior à 1.2 os tira.
+
 ## 2.7.1 — 2026-12-12
 - **Correcção: o perfil do Orca não guardava estado.** O instalador saía de `install()` ao saltar o
   `CLAUDE.md` que só importa o global, sem escrever `profile-state.json` nem `profile-resolved.json`;

@@ -46,6 +46,7 @@ test('perfil do Orca: guarda estado, rollback funciona e desfaz env e hook; BOM 
   try {
     const original = { env: { CLAUDE_AUTOCOMPACT_PCT_OVERRIDE: '50', OUTRA: '1' }, hooks: { UserPromptSubmit: [{ hooks: [{ type: 'command', command: 'node "/velho/resume-guard.mjs"' }] }] } }
     const directory = orcaLikeProfile('\uFEFF' + JSON.stringify(original))
+    writeFileSync(join(directory, 'settings.json.bak-2026-01-01T00-00-00-00-00'), 'backup antigo')
 
     const first = await runApply(directory, baseUrl, ['--profile', 'quality'])
     assert.equal(first.code, 0, first.stderr)
@@ -59,10 +60,16 @@ test('perfil do Orca: guarda estado, rollback funciona e desfaz env e hook; BOM 
     assert.equal(guardCommands.length, 1)
     assert.ok(guardCommands[0].includes(join(directory, 'hooks').replace(/\\/g, '/')), 'caminho velho actualizado')
 
+    // Simula que a instalação anterior era um perfil 1.1, sem env nem hook.
+    const resolvedPath = join(directory, 'profile-resolved.json')
+    const firstResolved = JSON.parse(readFileSync(resolvedPath, 'utf8'))
+    delete firstResolved.resolved.env
+    writeFileSync(resolvedPath, JSON.stringify(firstResolved))
+
     const second = await runApply(directory, baseUrl, ['--profile', 'quality'])
     assert.equal(second.code, 0, second.stderr)
-    const backups = readdirSync(directory).filter(function (entry) { return entry.startsWith('settings.json.bak') })
-    assert.equal(backups.length, 1, `um só backup, há: ${backups.join(', ')}`)
+    assert.equal(readFileSync(join(directory, 'settings.json.bak-perfil'), 'utf8').replace(/^﻿/, ''), JSON.stringify(original), 'o backup é o de antes do instalador')
+    assert.equal(readFileSync(join(directory, 'settings.json.bak-2026-01-01T00-00-00-00-00'), 'utf8'), 'backup antigo', 'backups antigos ficam')
 
     const rollback = await runApply(directory, baseUrl, ['--rollback'])
     assert.equal(rollback.code, 0, rollback.stderr)
@@ -84,6 +91,37 @@ test('settings.json inválido: sai com mensagem clara e não escreve nada', asyn
     assert.match(result.stderr, /não é JSON válido/)
     assert.equal(existsSync(join(directory, 'profile-state.json')), false)
     assert.equal(readFileSync(join(directory, 'settings.json'), 'utf8'), '{ isto não é json')
+  } finally {
+    server.close()
+  }
+})
+
+test('rollback para um perfil que também tem env e hook (1.2): ficam', async function () {
+  const server = await serve()
+  const baseUrl = `http://127.0.0.1:${server.address().port}`
+  try {
+    const directory = orcaLikeProfile(JSON.stringify({ env: { CLAUDE_AUTOCOMPACT_PCT_OVERRIDE: '50' } }))
+    assert.equal((await runApply(directory, baseUrl, ['--profile', 'quality'])).code, 0)
+    assert.equal((await runApply(directory, baseUrl, ['--profile', 'standard'])).code, 0)
+    const rollback = await runApply(directory, baseUrl, ['--rollback'])
+    assert.equal(rollback.code, 0, rollback.stderr)
+    const settings = JSON.parse(readFileSync(join(directory, 'settings.json'), 'utf8'))
+    assert.equal(settings.env.CLAUDE_AUTOCOMPACT_PCT_OVERRIDE, '25')
+    assert.equal(settings.hooks.UserPromptSubmit.length, 1)
+  } finally {
+    server.close()
+  }
+})
+
+test('rollback com uma só instalação: diz que não há nada para repor e sai sem erro', async function () {
+  const server = await serve()
+  const baseUrl = `http://127.0.0.1:${server.address().port}`
+  try {
+    const directory = orcaLikeProfile('{}')
+    assert.equal((await runApply(directory, baseUrl, ['--profile', 'quality'])).code, 0)
+    const rollback = await runApply(directory, baseUrl, ['--rollback'])
+    assert.equal(rollback.code, 0, rollback.stderr)
+    assert.match(rollback.stdout, /nada para repor/)
   } finally {
     server.close()
   }

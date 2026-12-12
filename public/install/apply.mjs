@@ -163,9 +163,9 @@ function isResumeGuardHook (hook) {
 
 /**
  * Variáveis de ambiente da base e o hook de retoma em UserPromptSubmit.
- * Devolve { settings, changes }: `changes.env` guarda o valor anterior de cada variável
- * mudada (null = não existia) e `changes.hook` se o hook foi acrescentado — é o que o
- * --rollback desfaz. Um hook já registado noutro caminho é actualizado, não duplicado.
+ * Devolve { settings, changes }: `changes.env[nome]` = { previous, applied } — o valor de
+ * antes (null = não existia) e o que o instalador pôs; `changes.hook` diz se o hook foi
+ * acrescentado. É o que o --rollback desfaz. Um hook já registado noutro caminho é actualizado, não duplicado.
  */
 export function applySessionSettings (settings, env, hookCommand) {
   const nextEnv = Object.assign({}, settings.env)
@@ -175,7 +175,7 @@ export function applySessionSettings (settings, env, hookCommand) {
     const current = nextEnv[name]
     const replaceable = current === undefined || (REPLACEABLE_ENV_VALUES[name] || []).includes(String(current))
     if (!replaceable || String(current) === String(value)) continue
-    changes.env[name] = current === undefined ? null : current
+    changes.env[name] = { previous: current === undefined ? null : current, applied: value }
     nextEnv[name] = value
   }
 
@@ -203,15 +203,27 @@ export function applySessionSettings (settings, env, hookCommand) {
   return { settings: result, changes }
 }
 
-/** Desfaz o applySessionSettings: repõe as variáveis guardadas e tira o hook de retoma. */
-export function revertSessionSettings (settings, changes) {
+// A 2.7.1 guardava só o valor anterior; o aplicado era o env do perfil instalado.
+function normalizeEnvChange (change, installedEnv, name) {
+  if (change && typeof change === 'object') return change
+  return { previous: change === undefined ? null : change, applied: installedEnv && installedEnv[name] }
+}
+
+/**
+ * Desfaz o applySessionSettings: repõe as variáveis e tira o hook de retoma. Uma variável
+ * só volta atrás se ainda tiver o valor que o instalador pôs — se a pessoa a mudou
+ * depois, a escolha é dela e fica.
+ */
+export function revertSessionSettings (settings, changes, installedEnv) {
   const result = Object.assign({}, settings)
 
   if (changes && changes.env) {
     const env = Object.assign({}, settings.env)
-    for (const [name, previous] of Object.entries(changes.env)) {
-      if (previous === null) delete env[name]
-      else env[name] = previous
+    for (const [name, recorded] of Object.entries(changes.env)) {
+      const change = normalizeEnvChange(recorded, installedEnv, name)
+      if (change.applied === undefined || String(env[name]) !== String(change.applied)) continue
+      if (change.previous === null) delete env[name]
+      else env[name] = change.previous
     }
     result.env = env
   }
@@ -229,9 +241,11 @@ export function revertSessionSettings (settings, changes) {
 }
 
 /** A instalação mais antiga ganha: é ela que tem o valor de antes do instalador. */
-function mergeSettingsChanges (older, newer) {
+function mergeSettingsChanges (older, newer, installedEnv) {
   if (!older) return newer
-  return { env: Object.assign({}, newer.env, older.env), hook: Boolean(older.hook || newer.hook) }
+  const env = Object.assign({}, newer.env)
+  for (const [name, change] of Object.entries(older.env || {})) env[name] = normalizeEnvChange(change, installedEnv, name)
+  return { env, hook: Boolean(older.hook || newer.hook) }
 }
 
 /**
@@ -404,26 +418,26 @@ function install (plan, currentState, now) {
   const hasResumeGuard = existsSync(resumeGuardSource)
   if (hasResumeGuard) writeTextFile(resumeGuardPath, readFileSync(resumeGuardSource, 'utf8'))
 
-  // Uma só cópia por perfil, a da corrida mais recente: uma por corrida enchia a pasta.
+  // Uma cópia por perfil, a de antes da primeira corrida — é essa que vale a pena ter.
+  // Escrevê-la em cada corrida guardava só o que o próprio instalador tinha escrito.
   let settingsBackupPath = null
   let settings = readJsonFileIfExists(settingsPath) || {}
-  if (existsSync(settingsPath)) {
-    for (const entry of readdirSync(claudeDirectory)) {
-      if (/^settings\.json\.bak-\d{4}-\d\d-\d\dT/.test(entry)) rmSync(join(claudeDirectory, entry))
-    }
-    settingsBackupPath = join(claudeDirectory, 'settings.json.bak-perfil')
-    copyFileSync(settingsPath, settingsBackupPath)
+  const settingsBackupCandidate = join(claudeDirectory, 'settings.json.bak-perfil')
+  if (existsSync(settingsPath) && !existsSync(settingsBackupCandidate)) {
+    copyFileSync(settingsPath, settingsBackupCandidate)
+    settingsBackupPath = settingsBackupCandidate
   }
   if (plan.resolved.mainEffort) settings = applyMainEffort(settings, plan.resolved.mainEffort)
 
   const previousChanges = (currentState && currentState.settingsChanges) || null
   let settingsChanges = null
-  if (plan.rollback) {
-    settings = revertSessionSettings(settings, previousChanges)
+  // Repor um perfil anterior à 1.2 (sem `env`) desfaz env e hook; repor um 1.2 mantém-nos.
+  if (plan.rollback && plan.resolved.env === undefined) {
+    settings = revertSessionSettings(settings, previousChanges, plan.installedEnv)
   } else {
     const session = applySessionSettings(settings, plan.resolved.env || {}, hasResumeGuard ? resumeGuardCommand : null)
     settings = session.settings
-    settingsChanges = mergeSettingsChanges(previousChanges, session.changes)
+    settingsChanges = mergeSettingsChanges(previousChanges, session.changes, plan.installedEnv)
   }
   writeTextFile(settingsPath, JSON.stringify(settings, null, 2) + '\n')
 
@@ -491,11 +505,16 @@ async function main () {
 
   if (options.rollback) {
     const previous = readJsonFileIfExists(previousResolvedPath)
-    if (!previous) throw new Error('não há perfil anterior guardado — nada para repor')
+    if (!previous) {
+      // Num PC com vários perfis, um que só teve uma instalação não pode fazer falhar os outros.
+      console.log('Só houve uma instalação neste perfil — nada para repor.')
+      return
+    }
 
     // Sem rede: repõe do que ficou em disco na instalação anterior.
     const plan = {
       rollback: true,
+      installedEnv: ((readJsonFileIfExists(resolvedPath) || {}).resolved || {}).env,
       resolved: previous.resolved,
       quotaPolicy: previous.quotaPolicy,
       claudemdBlock: renderClaudemdBlock(previous.resolved),
@@ -523,6 +542,7 @@ async function main () {
   const loaded = await loadFromSite(options.baseUrl, options.profileId)
   const plan = buildPlan(loaded.base, loaded.profile, loaded.quotaPolicy)
   plan.headings = loaded.headings
+  plan.installedEnv = ((readJsonFileIfExists(resolvedPath) || {}).resolved || {}).env
 
   if (options.dryRun) {
     console.log(describePlan(plan, currentState))

@@ -160,7 +160,7 @@ test('sessão: env da base e hook de retoma entram no settings sem duplicar nem 
   assert.equal(once.settings.env.MCP_TIMEOUT, '60000')
   assert.equal(once.settings.hooks.UserPromptSubmit.length, 2)
   assert.ok(once.settings.hooks.Stop)
-  assert.deepEqual(once.changes, { env: { CLAUDE_AUTOCOMPACT_PCT_OVERRIDE: '50' }, hook: true })
+  assert.deepEqual(once.changes, { env: { CLAUDE_AUTOCOMPACT_PCT_OVERRIDE: { previous: '50', applied: '25' } }, hook: true })
   const twice = applySessionSettings(once.settings, base.env, 'node "/x/hooks/resume-guard.mjs"')
   assert.equal(twice.settings.hooks.UserPromptSubmit.length, 2, 'idempotente')
   assert.deepEqual(twice.changes, { env: {}, hook: false })
@@ -199,4 +199,17 @@ test('CLAUDE.md que só importa o global (perfil do Orca) não recebe o bloco', 
   assert.equal(importsGlobalClaudemd('@~/.claude/CLAUDE.md\n', false), true)
   assert.equal(importsGlobalClaudemd('@~/.claude/CLAUDE.md\n', true), false)
   assert.equal(importsGlobalClaudemd('# Instruções\n@~/.claude/CLAUDE.md\n', false), false)
+})
+
+test('rollback nunca apaga nem troca um valor que a pessoa mudou depois de instalar', function () {
+  const fresh = applySessionSettings({}, base.env, null)
+  const userChanged = Object.assign({}, fresh.settings, { env: { CLAUDE_AUTOCOMPACT_PCT_OVERRIDE: '30' } })
+  assert.equal(revertSessionSettings(userChanged, fresh.changes).env.CLAUDE_AUTOCOMPACT_PCT_OVERRIDE, '30')
+
+  const from50 = applySessionSettings({ env: { CLAUDE_AUTOCOMPACT_PCT_OVERRIDE: '50' } }, base.env, null)
+  const changedAgain = Object.assign({}, from50.settings, { env: { CLAUDE_AUTOCOMPACT_PCT_OVERRIDE: '40' } })
+  assert.equal(revertSessionSettings(changedAgain, from50.changes).env.CLAUDE_AUTOCOMPACT_PCT_OVERRIDE, '40')
+
+  // Estado escrito pela 2.7.1 (só o valor anterior): continua a repor quando nada mudou.
+  assert.equal(revertSessionSettings({ env: { CLAUDE_AUTOCOMPACT_PCT_OVERRIDE: '25' } }, { env: { CLAUDE_AUTOCOMPACT_PCT_OVERRIDE: '50' } }, base.env).env.CLAUDE_AUTOCOMPACT_PCT_OVERRIDE, '50')
 })
