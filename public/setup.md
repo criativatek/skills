@@ -84,7 +84,10 @@ num perfil do Orca é `<perfil>/.claude.json`. Não apagues cópias antigas.
 - **Skills** (`scope: "machine"`): só no global — o Orca vê-as por link. Corre só a linha `install`
   das skills em falta, cada uma como `env -u CLAUDE_CONFIG_DIR sh -c '<linha>'`. O gstack igual: o
   `./setup` corre depois de `&&` e, sem o `sh -c`, instalava no perfil do Orca. Um `npx skills` que imprime `PromptScript does not support global skill
-  installation` instalou na mesma: confirma com a comparação.
+  installation` instalou na mesma: confirma com a comparação. «skill X instalada de Y, o manifesto
+  diz Z» quer dizer que a pasta tem o nome certo mas veio de outro repo (registo em
+  `~/.agents/.skill-lock.json`): é decisão da pessoa; com o sim, corre a linha `install` do manifesto
+  para essa skill e confirma com a comparação.
 - **`skill-overrides`:** junta as entradas em falta ao `skillOverrides` de cada `settings.json`
   (em node, `JSON.parse`/`JSON.stringify`). Nunca apagues nem mudes as que lá estão.
 - Um passo que falhe não pára os outros: anota e segue.

@@ -83,6 +83,8 @@ function snapshot (profile, home) {
     state: readJson(join(profile.dir, 'profile-state.json')),
     claudemd: readText(join(profile.dir, 'CLAUDE.md')),
     resolved: readJson(join(profile.dir, 'profile-resolved.json')),
+    // Onde o `npx skills add -g` regista de que repo veio cada skill (macOS e Windows).
+    skillLock: (readJson(join(home, '.agents', '.skill-lock.json')) || {}).skills || {},
     isGlobal: resolve(profile.dir) === resolve(home, '.claude'),
   }
 }
@@ -178,7 +180,13 @@ export function compareProfile (manifest, profile, home) {
     }
     for (const skill of item.skills || []) {
       const problem = runCheck({ type: 'skill', name: skill.name }, snap)
-      if (problem) failed.push(problem)
+      if (problem) { failed.push(problem); continue }
+      // O nome não chega: outro repo pode ter uma skill com o mesmo nome. O npx skills
+      // regista a origem no .skill-lock.json; sem registo não se diz nada.
+      const installed = snap.skillLock[skill.name]
+      if (skill.source && installed && installed.source && installed.source.toLowerCase() !== skill.source.toLowerCase()) {
+        conflicts.push(`skill ${skill.name} instalada de ${installed.source}, o manifesto diz ${skill.source} — reinstalar da origem do manifesto?`)
+      }
     }
     const currentOverrides = snap.settings.skillOverrides || {}
     for (const [name, value] of Object.entries(item.overrides || {})) {

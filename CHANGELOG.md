@@ -1,5 +1,13 @@
 # Changelog
 
+## 2.11.0 — 2026-12-22
+- **`check.mjs` valida a origem das skills.** Antes bastava existir `skills/<nome>/SKILL.md`: uma skill
+  com o mesmo nome vinda de outro repo passava por em dia. Agora, no global, compara a `source` do
+  manifesto com a que o `npx skills add -g` registou em `~/.agents/.skill-lock.json` (sem distinguir
+  maiúsculas) e, se forem diferentes, põe em «Precisa do sim da pessoa». Sem registo, não diz nada.
+- `setup.md`: o que fazer com esse aviso. Teste novo pela entrada usada
+  (`node check.mjs --manifest setup.json --json` com um HOME falso).
+
 ## 2.10.0 — 2026-12-12
 - **Guia de trabalho (Orca e bots), para toda a equipa.** Secção nova no `index.html`, logo depois de
   «Por onde começar» e antes da secção A, e a mesma explicação, curta, no fim do `setup.md` (e por
