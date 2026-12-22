@@ -1,5 +1,23 @@
 # Changelog
 
+## 2.11.0 — 2026-12-22
+- **`check.mjs` valida a origem das skills.** Antes bastava existir `skills/<nome>/SKILL.md`: uma skill
+  com o mesmo nome vinda de outro repo passava por em dia. Agora, no global, compara a `source` do
+  manifesto com a que o `npx skills add -g` registou em `~/.agents/.skill-lock.json` (sem distinguir
+  maiúsculas) e, se forem diferentes, põe em «Precisa do sim da pessoa». Sem registo, não diz nada.
+- `setup.md`: o que fazer com esse aviso. Teste novo pela entrada usada
+  (`node check.mjs --manifest setup.json --json` com um HOME falso).
+- **Aviso de skills paradas:** `check.mjs` lista, por repo e do mais antigo para o mais recente, as
+  skills do manifesto sem actualização há mais de 90 dias (`updatedAt` do `.skill-lock.json`, sem
+  rede; `stale` no `--json`). Não conta para «Nada a fazer»; o `setup.md` manda confirmar com
+  `npx skills check` e só actualizar com o sim da pessoa.
+- **Testes antes do deploy.** `deploy.yml` ganha um job `test` (`npm ci`, `npm test`, build) e o
+  `deploy` passa a `needs: test`, só em push para `main`. Um PR para `main` corre só o `test`, sem
+  deploy nem secrets; push de outro ramo não dispara nada. Antes o deploy corria sem testes.
+  `src/workflow.test.js` verifica a forma do workflow.
+- Revisão independente: um `.skill-lock.json` com `source` que não é texto ou data fora de ISO já não
+  rebenta o relatório; a data do aviso sai sempre em ISO; repos com outra caixa ficam num só grupo.
+
 ## 2.10.0 — 2026-12-12
 - **Guia de trabalho (Orca e bots), para toda a equipa.** Secção nova no `index.html`, logo depois de
   «Por onde começar» e antes da secção A, e a mesma explicação, curta, no fim do `setup.md` (e por

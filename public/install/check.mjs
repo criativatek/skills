@@ -17,6 +17,7 @@ import { homedir } from 'node:os'
 import { fileURLToPath } from 'node:url'
 
 const BLOCK_START = '<!-- perfil:início -->'
+const STALE_DAYS = 90
 
 // ---------------------------------------------------------------- perfis
 
@@ -83,6 +84,8 @@ function snapshot (profile, home) {
     state: readJson(join(profile.dir, 'profile-state.json')),
     claudemd: readText(join(profile.dir, 'CLAUDE.md')),
     resolved: readJson(join(profile.dir, 'profile-resolved.json')),
+    // Onde o `npx skills add -g` regista de que repo veio cada skill (macOS e Windows).
+    skillLock: (readJson(join(home, '.agents', '.skill-lock.json')) || {}).skills || {},
     isGlobal: resolve(profile.dir) === resolve(home, '.claude'),
   }
 }
@@ -150,10 +153,11 @@ function runCheck (check, snap) {
  * review   — o que precisa do sim da pessoa (remover, mudar âmbito, valor diferente)
  * optional — opcionais que não estão; só se dizem
  * extra    — MCP de âmbito user fora do manifesto; ficam como estão
+ * stale    — skills sem actualização há mais de STALE_DAYS, por repo; só aviso
  */
 export function compareProfile (manifest, profile, home) {
   const snap = snapshot(profile, home)
-  const report = { dir: profile.dir, kind: profile.kind, installedProfile: null, invalid: [], missing: [], review: [], optional: [], extra: [] }
+  const report = { dir: profile.dir, kind: profile.kind, installedProfile: null, invalid: [], missing: [], review: [], optional: [], extra: [], stale: [] }
 
   if (snap.state && snap.state.current) report.installedProfile = `${snap.state.current.id} ${snap.state.current.version}`
   if (snap.settings.__invalid) report.invalid.push('settings.json não é JSON válido')
@@ -178,7 +182,25 @@ export function compareProfile (manifest, profile, home) {
     }
     for (const skill of item.skills || []) {
       const problem = runCheck({ type: 'skill', name: skill.name }, snap)
-      if (problem) failed.push(problem)
+      if (problem) { failed.push(problem); continue }
+      // O nome não chega: outro repo pode ter uma skill com o mesmo nome. O npx skills
+      // regista a origem no .skill-lock.json; sem registo não se diz nada.
+      // Lock editado à mão ou de outro formato: entrada sem source em texto conta como sem registo.
+      const installed = snap.skillLock[skill.name]
+      const source = installed && typeof installed.source === 'string' ? installed.source : null
+      const updated = installed ? Date.parse(installed.updatedAt) : NaN
+      if (skill.source && source && source.toLowerCase() !== skill.source.toLowerCase()) {
+        conflicts.push(`skill ${skill.name} instalada de ${source}, o manifesto diz ${skill.source} — reinstalar da origem do manifesto?`)
+      } else if (source && Number.isFinite(updated) && updated < Date.now() - STALE_DAYS * 86400000) {
+        // ponytail: só a idade, sem rede; se há mesmo versão nova di-lo o `npx skills check`.
+        const since = new Date(updated).toISOString().slice(0, 10)
+        const group = report.stale.find(function (entry) { return entry.source.toLowerCase() === source.toLowerCase() })
+        if (!group) report.stale.push({ source, since, skills: [skill.name] })
+        else {
+          group.skills.push(skill.name)
+          if (since < group.since) group.since = since
+        }
+      }
     }
     const currentOverrides = snap.settings.skillOverrides || {}
     for (const [name, value] of Object.entries(item.overrides || {})) {
@@ -226,6 +248,11 @@ function formatReport (report) {
   }
   if (report.optional.length > 0) lines.push(`   Opcional, não instalado: ${report.optional.map(function (entry) { return entry.id }).join(', ')}`)
   if (report.extra.length > 0) lines.push(`   MCP user fora do manifesto (ficam): ${report.extra.join(', ')}`)
+  if (report.stale.length > 0) {
+    lines.push(`   Sem actualização há mais de ${STALE_DAYS} dias (aviso; confirmar com \`npx skills check\`):`)
+    const oldestFirst = [...report.stale].sort(function (left, right) { return left.since.localeCompare(right.since) })
+    for (const entry of oldestFirst) lines.push(`   - ${entry.source} (desde ${entry.since}, ${entry.skills.length} skill${entry.skills.length === 1 ? '' : 's'})`)
+  }
   return lines.join('\n')
 }
 
