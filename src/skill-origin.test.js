@@ -26,20 +26,47 @@ function runCheck (home) {
 
 function homeWithSkills (lockSkills) {
   const home = mkdtempSync(join(tmpdir(), 'origem-'))
-  for (const skill of [first, second]) write(join(home, '.claude', 'skills', skill.name, 'SKILL.md'), '---\n---\n')
+  const names = new Set([first.name, second.name, ...Object.keys(lockSkills || {})])
+  for (const name of names) write(join(home, '.claude', 'skills', name, 'SKILL.md'), '---\n---\n')
   if (lockSkills) write(join(home, '.agents', '.skill-lock.json'), { version: 3, skills: lockSkills })
   return home
 }
 
 test('origem: skill instalada de outro repo vai para «Precisa do sim da pessoa»', function () {
   const home = homeWithSkills({
-    [first.name]: { source: 'alguem/outro-repo' },
+    [first.name]: { source: 'alguem/outro-repo', updatedAt: '2020-01-02T00:00:00.000Z' },
     [second.name]: { source: second.source.toUpperCase() },
   })
   const report = runCheck(home)
   const details = report.review.flatMap(function (entry) { return entry.details })
   assert.ok(details.some(function (detail) { return detail.includes(first.name) && detail.includes('alguem/outro-repo') && detail.includes(first.source) }), details.join(' | '))
   assert.ok(!details.some(function (detail) { return detail.includes(second.name) }), 'origem igual (sem distinguir maiúsculas) não é problema')
+  assert.deepEqual(report.stale, [], 'origem errada vai para revisão, não para o aviso de idade')
+})
+
+test('lock malformado: entradas estranhas não rebentam nem geram avisos', function () {
+  const home = homeWithSkills({
+    [first.name]: { source: 42, updatedAt: '2020-01-02T00:00:00.000Z' },
+    [second.name]: { updatedAt: 'não é data' },
+  })
+  const report = runCheck(home)
+  assert.deepEqual(report.review, [])
+  assert.deepEqual(report.stale, [])
+  write(join(home, '.agents', '.skill-lock.json'), '{ não é json')
+  assert.deepEqual(runCheck(home).stale, [])
+})
+
+test('idade: data não ISO e repo com outra caixa ficam num só grupo com data ISO', function () {
+  const skills = manifest.items.find(function (item) { return item.id === 'skills' }).skills
+  const [one, two] = skills.filter(function (skill) { return skill.source === skills.find(function (other) { return skills.filter(function (same) { return same.source === other.source }).length > 1 }).source })
+  const home = homeWithSkills({
+    [one.name]: { source: one.source, updatedAt: 'Thu Jan 02 2020 00:00:00 GMT+0000' },
+    [two.name]: { source: two.source.toUpperCase(), updatedAt: '2021-05-06T00:00:00.000Z' },
+  })
+  const report = runCheck(home)
+  assert.equal(report.stale.length, 1, JSON.stringify(report.stale))
+  assert.equal(report.stale[0].since, '2020-01-02')
+  assert.deepEqual(report.stale[0].skills.sort(), [one.name, two.name].sort())
 })
 
 test('idade: skills sem actualização há mais de 90 dias, por repo, só como aviso', function () {

@@ -15,6 +15,8 @@
   `deploy` passa a `needs: test`, só em push para `main`. Um PR para `main` corre só o `test`, sem
   deploy nem secrets; push de outro ramo não dispara nada. Antes o deploy corria sem testes.
   `src/workflow.test.js` verifica a forma do workflow.
+- Revisão independente: um `.skill-lock.json` com `source` que não é texto ou data fora de ISO já não
+  rebenta o relatório; a data do aviso sai sempre em ISO; repos com outra caixa ficam num só grupo.
 
 ## 2.10.0 — 2026-12-12
 - **Guia de trabalho (Orca e bots), para toda a equipa.** Secção nova no `index.html`, logo depois de

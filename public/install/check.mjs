@@ -185,14 +185,17 @@ export function compareProfile (manifest, profile, home) {
       if (problem) { failed.push(problem); continue }
       // O nome não chega: outro repo pode ter uma skill com o mesmo nome. O npx skills
       // regista a origem no .skill-lock.json; sem registo não se diz nada.
+      // Lock editado à mão ou de outro formato: entrada sem source em texto conta como sem registo.
       const installed = snap.skillLock[skill.name]
-      if (skill.source && installed && installed.source && installed.source.toLowerCase() !== skill.source.toLowerCase()) {
-        conflicts.push(`skill ${skill.name} instalada de ${installed.source}, o manifesto diz ${skill.source} — reinstalar da origem do manifesto?`)
-      } else if (installed && installed.source && Date.parse(installed.updatedAt) < Date.now() - STALE_DAYS * 86400000) {
+      const source = installed && typeof installed.source === 'string' ? installed.source : null
+      const updated = installed ? Date.parse(installed.updatedAt) : NaN
+      if (skill.source && source && source.toLowerCase() !== skill.source.toLowerCase()) {
+        conflicts.push(`skill ${skill.name} instalada de ${source}, o manifesto diz ${skill.source} — reinstalar da origem do manifesto?`)
+      } else if (source && Number.isFinite(updated) && updated < Date.now() - STALE_DAYS * 86400000) {
         // ponytail: só a idade, sem rede; se há mesmo versão nova di-lo o `npx skills check`.
-        const since = installed.updatedAt.slice(0, 10)
-        const group = report.stale.find(function (entry) { return entry.source === installed.source })
-        if (!group) report.stale.push({ source: installed.source, since, skills: [skill.name] })
+        const since = new Date(updated).toISOString().slice(0, 10)
+        const group = report.stale.find(function (entry) { return entry.source.toLowerCase() === source.toLowerCase() })
+        if (!group) report.stale.push({ source, since, skills: [skill.name] })
         else {
           group.skills.push(skill.name)
           if (since < group.since) group.since = since
