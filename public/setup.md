@@ -88,6 +88,9 @@ num perfil do Orca é `<perfil>/.claude.json`. Não apagues cópias antigas.
   diz Z» quer dizer que a pasta tem o nome certo mas veio de outro repo (registo em
   `~/.agents/.skill-lock.json`): é decisão da pessoa; com o sim, corre a linha `install` do manifesto
   para essa skill e confirma com a comparação.
+- **«Sem actualização há mais de 90 dias»** é só um aviso (vem da data no `.skill-lock.json`, sem
+  rede) e não conta como trabalho a fazer. Diz-o à pessoa; se ela quiser, `npx skills check` vê se há
+  mesmo versão nova e `npx skills update` actualiza — este só com o sim dela.
 - **`skill-overrides`:** junta as entradas em falta ao `skillOverrides` de cada `settings.json`
   (em node, `JSON.parse`/`JSON.stringify`). Nunca apagues nem mudes as que lá estão.
 - Um passo que falhe não pára os outros: anota e segue.

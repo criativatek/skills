@@ -17,6 +17,7 @@ import { homedir } from 'node:os'
 import { fileURLToPath } from 'node:url'
 
 const BLOCK_START = '<!-- perfil:início -->'
+const STALE_DAYS = 90
 
 // ---------------------------------------------------------------- perfis
 
@@ -152,10 +153,11 @@ function runCheck (check, snap) {
  * review   — o que precisa do sim da pessoa (remover, mudar âmbito, valor diferente)
  * optional — opcionais que não estão; só se dizem
  * extra    — MCP de âmbito user fora do manifesto; ficam como estão
+ * stale    — skills sem actualização há mais de STALE_DAYS, por repo; só aviso
  */
 export function compareProfile (manifest, profile, home) {
   const snap = snapshot(profile, home)
-  const report = { dir: profile.dir, kind: profile.kind, installedProfile: null, invalid: [], missing: [], review: [], optional: [], extra: [] }
+  const report = { dir: profile.dir, kind: profile.kind, installedProfile: null, invalid: [], missing: [], review: [], optional: [], extra: [], stale: [] }
 
   if (snap.state && snap.state.current) report.installedProfile = `${snap.state.current.id} ${snap.state.current.version}`
   if (snap.settings.__invalid) report.invalid.push('settings.json não é JSON válido')
@@ -186,6 +188,15 @@ export function compareProfile (manifest, profile, home) {
       const installed = snap.skillLock[skill.name]
       if (skill.source && installed && installed.source && installed.source.toLowerCase() !== skill.source.toLowerCase()) {
         conflicts.push(`skill ${skill.name} instalada de ${installed.source}, o manifesto diz ${skill.source} — reinstalar da origem do manifesto?`)
+      } else if (installed && installed.source && Date.parse(installed.updatedAt) < Date.now() - STALE_DAYS * 86400000) {
+        // ponytail: só a idade, sem rede; se há mesmo versão nova di-lo o `npx skills check`.
+        const since = installed.updatedAt.slice(0, 10)
+        const group = report.stale.find(function (entry) { return entry.source === installed.source })
+        if (!group) report.stale.push({ source: installed.source, since, skills: [skill.name] })
+        else {
+          group.skills.push(skill.name)
+          if (since < group.since) group.since = since
+        }
       }
     }
     const currentOverrides = snap.settings.skillOverrides || {}
@@ -234,6 +245,11 @@ function formatReport (report) {
   }
   if (report.optional.length > 0) lines.push(`   Opcional, não instalado: ${report.optional.map(function (entry) { return entry.id }).join(', ')}`)
   if (report.extra.length > 0) lines.push(`   MCP user fora do manifesto (ficam): ${report.extra.join(', ')}`)
+  if (report.stale.length > 0) {
+    lines.push(`   Sem actualização há mais de ${STALE_DAYS} dias (aviso; confirmar com \`npx skills check\`):`)
+    const oldestFirst = [...report.stale].sort(function (left, right) { return left.since.localeCompare(right.since) })
+    for (const entry of oldestFirst) lines.push(`   - ${entry.source} (desde ${entry.since}, ${entry.skills.length} skill${entry.skills.length === 1 ? '' : 's'})`)
+  }
   return lines.join('\n')
 }
 

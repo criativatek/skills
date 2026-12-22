@@ -42,6 +42,19 @@ test('origem: skill instalada de outro repo vai para «Precisa do sim da pessoa�
   assert.ok(!details.some(function (detail) { return detail.includes(second.name) }), 'origem igual (sem distinguir maiúsculas) não é problema')
 })
 
+test('idade: skills sem actualização há mais de 90 dias, por repo, só como aviso', function () {
+  const recent = new Date().toISOString()
+  const home = homeWithSkills({
+    [first.name]: { source: first.source, updatedAt: '2020-01-02T00:00:00.000Z' },
+    [second.name]: { source: second.source, updatedAt: recent },
+  })
+  const report = runCheck(home)
+  assert.deepEqual(report.stale, [{ source: first.source, since: '2020-01-02', skills: [first.name] }])
+  const env = { ...process.env, HOME: home, USERPROFILE: home, APPDATA: join(home, 'AppData') }
+  const text = execFileSync(process.execPath, [checkScript, '--manifest', manifestPath], { encoding: 'utf8', env })
+  assert.match(text, new RegExp(`Sem actualização há mais de 90 dias.*${first.source} \\(desde 2020-01-02, 1 skill`, 's'))
+})
+
 test('origem: sem .skill-lock.json não se inventa nada', function () {
   const report = runCheck(homeWithSkills(null))
   const details = report.review.flatMap(function (entry) { return entry.details })

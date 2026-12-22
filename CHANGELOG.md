@@ -7,6 +7,10 @@
   maiúsculas) e, se forem diferentes, põe em «Precisa do sim da pessoa». Sem registo, não diz nada.
 - `setup.md`: o que fazer com esse aviso. Teste novo pela entrada usada
   (`node check.mjs --manifest setup.json --json` com um HOME falso).
+- **Aviso de skills paradas:** `check.mjs` lista, por repo e do mais antigo para o mais recente, as
+  skills do manifesto sem actualização há mais de 90 dias (`updatedAt` do `.skill-lock.json`, sem
+  rede; `stale` no `--json`). Não conta para «Nada a fazer»; o `setup.md` manda confirmar com
+  `npx skills check` e só actualizar com o sim da pessoa.
 
 ## 2.10.0 — 2026-12-12
 - **Guia de trabalho (Orca e bots), para toda a equipa.** Secção nova no `index.html`, logo depois de
