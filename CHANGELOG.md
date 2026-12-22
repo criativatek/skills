@@ -11,6 +11,10 @@
   skills do manifesto sem actualização há mais de 90 dias (`updatedAt` do `.skill-lock.json`, sem
   rede; `stale` no `--json`). Não conta para «Nada a fazer»; o `setup.md` manda confirmar com
   `npx skills check` e só actualizar com o sim da pessoa.
+- **Testes antes do deploy.** `deploy.yml` ganha um job `test` (`npm ci`, `npm test`, build) e o
+  `deploy` passa a `needs: test`, só em push para `main`. Um PR para `main` corre só o `test`, sem
+  deploy nem secrets; push de outro ramo não dispara nada. Antes o deploy corria sem testes.
+  `src/workflow.test.js` verifica a forma do workflow.
 
 ## 2.10.0 — 2026-12-12
 - **Guia de trabalho (Orca e bots), para toda a equipa.** Secção nova no `index.html`, logo depois de
